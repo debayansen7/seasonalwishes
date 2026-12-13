@@ -1,0 +1,34 @@
+@import "tailwindcss";
+
+/* Winter night theme. Change colours here only. */
+@theme {
+  --color-night: #0e1b33;
+  --color-night-2: #162a4d;
+  --color-night-3: #1f3a66;
+  --color-snow: #f7f8fb;
+  --color-frost: #b9c6dd;
+  --color-gold: #f2b632;
+  --color-berry: #d7263d;
+  --color-berry-dark: #b01b30;
+  --font-display: var(--font-display), Georgia, serif;
+  --font-sans: var(--font-sans), system-ui, sans-serif;
+  --font-script: var(--font-script), cursive;
+}
+
+html { scroll-padding-top: 80px; }
+body { @apply bg-night text-snow font-sans antialiased; overflow-x: clip; }
+h1, h2, h3 { @apply font-display; line-height: 1.08; }
+
+@utility btn { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 font-bold transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:cursor-not-allowed disabled:opacity-50; }
+@utility btn-primary { @apply btn bg-berry text-white hover:bg-berry-dark; }
+@utility btn-ghost { @apply btn text-snow ring-2 ring-snow/70 ring-inset hover:bg-white/10; }
+@utility btn-gold { @apply btn bg-gold text-night hover:brightness-95; }
+@utility chip { @apply inline-flex min-h-10 items-center rounded-full px-4 text-sm font-medium ring-1 ring-white/20 ring-inset transition-colors hover:bg-white/10; }
+@utility chip-on { @apply bg-snow text-night ring-0 hover:bg-snow; }
+@utility field { @apply w-full rounded-xl bg-night-2 px-4 py-3 text-base text-snow ring-1 ring-white/15 placeholder:text-frost/50 focus:outline-none focus:ring-2 focus:ring-gold; }
+@utility panel { @apply rounded-2xl bg-night-2 ring-1 ring-white/10; }
+@utility wrap { @apply mx-auto w-full max-w-6xl px-4 sm:px-6; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
