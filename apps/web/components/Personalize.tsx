@@ -57,24 +57,24 @@ export default function Personalize({ initialId }: { initialId: string }) {
     <section className="wrap py-6 sm:py-10">
       <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-start">
         <div className="md:sticky md:top-24">
-          <div className="mx-auto w-full max-w-[300px] overflow-hidden rounded-3xl shadow-2xl shadow-black/50 ring-1 ring-white/10 sm:max-w-[420px]">
+          <div className="mx-auto w-full max-w-[300px] overflow-hidden rounded-3xl ring-2 ring-ink shadow-[6px_6px_0_#1b1b1b] sm:max-w-[420px]">
             <CardCanvas card={card} options={options} sealed={sealed} resealKey={seal} label="Live preview of your card. Tap for sparkles." />
           </div>
-          <p className="mt-3 text-center text-sm text-frost">
+          <p className="mt-3 text-center text-sm text-muted">
             Live preview.{" "}
             <button className="underline" onClick={() => { setSealed(true); setSeal((s) => s + 1); }}>Preview how they open it</button>
           </p>
         </div>
 
         <form className="grid min-w-0 gap-5 pb-36 md:pb-0" onSubmit={(e) => { e.preventDefault(); if (filled) setCheckoutOpen(true); }}>
-          <h1 className="text-3xl sm:text-4xl">Personalize your card</h1>
+          <h1 className="text-4xl sm:text-5xl">Personalize your card</h1>
 
           <fieldset className="min-w-0">
             <legend className="mb-2 text-sm font-bold">Card</legend>
             <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-2">
               {CARDS.map((c) => (
                 <button type="button" key={c.id} onClick={() => setCardId(c.id)} aria-pressed={c.id === cardId} aria-label={c.name}
-                  className={`w-16 shrink-0 overflow-hidden rounded-lg ring-2 ${c.id === cardId ? "ring-gold" : "ring-transparent"}`}>
+                  className={`w-16 shrink-0 overflow-hidden rounded-lg ring-2 ${c.id === cardId ? "ring-pine" : "ring-transparent"}`}>
                   <CardCanvas card={c} resolution={128} interactive={false} label="" />
                 </button>
               ))}
@@ -100,7 +100,7 @@ export default function Personalize({ initialId }: { initialId: string }) {
               ))}
             </div>
             <textarea id="msg" className="field min-h-24" maxLength={90} placeholder={card.defaultMessage} value={message} onChange={(e) => setMessage(e.target.value)} />
-            <p className="mt-1 text-right text-xs text-frost">{message.length}/90</p>
+            <p className="mt-1 text-right text-xs text-muted">{message.length}/90</p>
           </div>
 
           {card.face && (
@@ -111,17 +111,17 @@ export default function Personalize({ initialId }: { initialId: string }) {
                 <div className="flex flex-wrap gap-3">
                   <button type="button" className="btn-ghost" onClick={() => setCropOpen(true)}>Adjust photo</button>
                   <button type="button" className="btn-ghost" onClick={() => fileRef.current?.click()}>Change</button>
-                  <button type="button" className="btn text-frost hover:text-snow" onClick={() => setFace(null)}>Remove</button>
+                  <button type="button" className="btn text-muted hover:text-ink" onClick={() => setFace(null)}>Remove</button>
                 </div>
               ) : (
                 <button type="button" className="btn-ghost w-full" onClick={() => fileRef.current?.click()}>Add a face</button>
               )}
-              <p className="mt-2 text-sm text-frost">Your photo stays on your device. Only use photos you have permission to use.</p>
+              <p className="mt-2 text-sm text-muted">Your photo stays on your device. Only use photos you have permission to use.</p>
             </div>
           )}
 
           {/* Price box: sticky bar on phones, panel on desktop */}
-          <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-night-2/95 p-4 backdrop-blur md:static md:rounded-2xl md:border-0 md:ring-1 md:ring-white/10">
+          <div className="fixed inset-x-0 bottom-0 z-30 border-t border-black/10 bg-surface/95 p-4 backdrop-blur md:static md:rounded-2xl md:border-0 md:ring-1 md:ring-black/10">
             <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3">
               <div className="mr-auto flex items-center gap-3">
                 <b className="font-display text-3xl">{price}</b>
@@ -130,7 +130,7 @@ export default function Personalize({ initialId }: { initialId: string }) {
               <button className="btn-primary grow sm:grow-0" disabled={!filled}>
                 {filled ? `Pay ${price} and get your card` : "Add a name to personalize"}
               </button>
-              <p className="w-full text-xs text-frost">Image + 9:16 video + share link. No watermark.{testMode ? " Test mode: no money is taken." : ""}</p>
+              <p className="w-full text-xs text-muted">Image + 9:16 video + share link. No watermark.{testMode ? " Test mode: no money is taken." : ""}</p>
             </div>
           </div>
         </form>
@@ -158,7 +158,7 @@ export default function Personalize({ initialId }: { initialId: string }) {
           router.push(`/order/${order.id}`);
         }}
       />
-      <p className="mt-6 text-sm text-frost">Just want to send it plain? <Link href={`/cards/${cardId}`} className="underline">It&apos;s free</Link>.</p>
+      <p className="mt-6 text-sm text-muted">Just want to send it plain? <Link href={`/cards/${cardId}`} className="underline">It&apos;s free</Link>.</p>
     </section>
   );
 }
@@ -189,14 +189,14 @@ function CheckoutSheet({ open, onClose, cardName, price, testMode, onPay }: {
 
   return (
     <Sheet open={open} onClose={onClose} title="Checkout">
-      <div className="flex justify-between border-b border-white/10 pb-3"><span>{cardName}, personalized</span><b>{price}</b></div>
-      {testMode && <p className="mt-4 rounded-xl bg-gold/15 p-3 text-sm text-gold">Test mode. This is a pretend checkout for beta testing: no payment is taken.</p>}
+      <div className="flex justify-between border-b border-black/10 pb-3"><span>{cardName}, personalized</span><b>{price}</b></div>
+      {testMode && <p className="mt-4 rounded-xl bg-pine/10 p-3 text-sm text-pine">Test mode. This is a pretend checkout for beta testing: no payment is taken.</p>}
       <label htmlFor="contact" className="mb-1.5 mt-4 block text-sm font-bold">Send my card link to</label>
       <input id="contact" className="field" placeholder="Email or WhatsApp number" value={contact} onChange={(e) => setContact(e.target.value)} autoComplete="email" />
       {error && <p className="mt-2 text-sm text-berry" role="alert">{error}</p>}
       <button className="btn-primary mt-5 w-full" disabled={busy} onClick={() => pay()}>{busy ? "Processing…" : `Pay ${price}`}</button>
-      {testMode && <button className="mt-3 w-full text-sm text-frost underline" disabled={busy} onClick={() => pay(true)}>Simulate a failed payment</button>}
-      <p className="mt-3 text-xs text-frost">UPI, cards and netbanking. Your edits are kept if payment fails.</p>
+      {testMode && <button className="mt-3 w-full text-sm text-muted underline" disabled={busy} onClick={() => pay(true)}>Simulate a failed payment</button>}
+      <p className="mt-3 text-xs text-muted">UPI, cards and netbanking. Your edits are kept if payment fails.</p>
     </Sheet>
   );
 }

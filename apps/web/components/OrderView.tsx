@@ -37,20 +37,20 @@ export default function OrderView({ id }: { id: string }) {
   return (
     <section className="wrap py-10">
       <div className="grid gap-8 md:grid-cols-2 md:items-center">
-        <div className="mx-auto w-full max-w-[440px] overflow-hidden rounded-3xl shadow-2xl shadow-black/50 ring-2 ring-gold">
+        <div className="mx-auto w-full max-w-[440px] overflow-hidden rounded-3xl ring-2 ring-ink shadow-[6px_6px_0_#d7263d]">
           <CardCanvas card={card} options={options} label={`Your personalized ${card.name} card`} />
         </div>
         <div>
-          <h1 className="text-4xl sm:text-5xl">Your card is ready</h1>
-          <p className="mt-3 text-lg text-frost">We&apos;ve also sent this page&apos;s link to you, so you can come back to it.</p>
+          <h1 className="text-5xl sm:text-6xl">Your card is ready</h1>
+          <p className="mt-3 text-lg text-muted">We&apos;ve also sent this page&apos;s link to you, so you can come back to it.</p>
           {p.hasFace && !face && (
-            <p className="mt-3 rounded-xl bg-gold/15 p-3 text-sm text-gold">Your face photo is only on the device you made the card on. Open this link there to download it with the photo.</p>
+            <p className="mt-3 rounded-xl bg-pine/10 p-3 text-sm text-pine">Your face photo is only on the device you made the card on. Open this link there to download it with the photo.</p>
           )}
           <div className="mt-8 grid max-w-sm gap-3">
             <button className="btn-primary" onClick={() => setOpen(true)}>Send or download</button>
             <Link href="/make" className="btn-ghost">Make another</Link>
           </div>
-          <p className="mt-6 text-sm text-frost">Order {order.id}</p>
+          <p className="mt-6 text-sm text-muted">Order {order.id}</p>
         </div>
       </div>
       <ShareSheet open={open} onClose={() => setOpen(false)} card={card} options={options} paid shareId={order.shareId} />
@@ -62,7 +62,7 @@ function Msg({ title, body }: { title: string; body: string }) {
   return (
     <section className="wrap py-20 text-center">
       <h1 className="text-3xl">{title}</h1>
-      {body && <p className="mt-3 text-frost">{body}</p>}
+      {body && <p className="mt-3 text-muted">{body}</p>}
     </section>
   );
 }

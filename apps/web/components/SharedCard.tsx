@@ -17,7 +17,7 @@ export default function SharedCard({ id }: { id: string }) {
       <div className="grid min-h-dvh place-items-center p-6 text-center">
         <div>
           <h1 className="text-3xl">This card has melted</h1>
-          <p className="mt-2 text-frost">The link may be wrong or expired.</p>
+          <p className="mt-2 text-muted">The link may be wrong or expired.</p>
           <Link href="/cards" className="btn-primary mt-6">Send a free card</Link>
         </div>
       </div>
@@ -25,16 +25,16 @@ export default function SharedCard({ id }: { id: string }) {
   }
   const p = data?.personalization;
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center gap-5 bg-gradient-to-b from-night to-night-3/70 p-4">
-      <div className="w-full max-w-[min(440px,calc((100dvh-180px)*0.8))] overflow-hidden rounded-3xl shadow-2xl shadow-black/60">
+    <div className="flex min-h-dvh flex-col items-center justify-center gap-5 bg-gradient-to-b from-paper to-surface-2 p-4">
+      <div className="w-full max-w-[min(440px,calc((100dvh-180px)*0.8))] overflow-hidden rounded-3xl ring-2 ring-ink shadow-[6px_6px_0_#1b1b1b]">
         {card ? (
           <CardCanvas card={card} sealed options={{ to: p?.to, from: p?.from, message: p?.message, watermark: !p }} label="A card for you. Tap to open." />
         ) : (
-          <div className="aspect-[4/5] animate-pulse bg-night-2" />
+          <div className="aspect-[4/5] animate-pulse bg-surface" />
         )}
       </div>
       <Link href="/cards" className="btn-primary w-full max-w-xs">Send one back, free</Link>
-      <Link href="/" className="text-sm text-frost">Made with SeasonalWishes</Link>
+      <Link href="/" className="text-sm text-muted">Made with SeasonalWishes</Link>
     </div>
   );
 }

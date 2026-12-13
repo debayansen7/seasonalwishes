@@ -44,7 +44,7 @@ Production build: `npm run build` then `npm start`.
 | Prices | `apps/api/src/config.ts` (`PRICES`) |
 | Email gate: downloads only, or everything | `apps/web/lib/settings.ts` (`emailGate`) |
 | Contact email, Instagram link | `apps/web/lib/settings.ts` |
-| Colours and fonts (Winter night theme) | `apps/web/app/globals.css`, `apps/web/app/fonts.ts` |
+| Colours and fonts (v2: Paper and ink theme; v1 branch has Winter night) | `apps/web/app/globals.css`, `apps/web/app/fonts.ts` |
 | Add or replace cards | `apps/web/lib/cards/catalog.ts` (one entry per card) |
 | Page copy | `apps/web/app/(site)/...` |
 

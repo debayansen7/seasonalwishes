@@ -11,10 +11,10 @@ import { Price } from "./Currency";
 export function HeroCard() {
   return (
     <div className="mx-auto w-full max-w-[420px]">
-      <div className="overflow-hidden rounded-3xl shadow-2xl shadow-black/50 ring-1 ring-white/10">
+      <div className="overflow-hidden rounded-3xl ring-2 ring-ink shadow-[6px_6px_0_#1b1b1b]">
         <CardCanvas card={getCard("red-bauble")!} sealed options={{ to: "Priya", from: "Rahul" }} label="Sample card in an envelope. Tap to open, then tap for sparkles." />
       </div>
-      <p className="mt-3 text-center text-sm text-frost">Tap to open, then tap for sparkles</p>
+      <p className="mt-3 text-center text-sm text-muted">Tap to open, then tap for sparkles</p>
     </div>
   );
 }
@@ -25,7 +25,7 @@ export function SeasonStrip() {
   return (
     <>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <h2 className="text-3xl sm:text-4xl">This season&apos;s cards</h2>
+        <h2 className="text-4xl sm:text-5xl">This season&apos;s cards</h2>
         <div className="flex gap-2" role="group" aria-label="Occasion">
           {(["christmas", "newyear"] as const).map((o) => (
             <button key={o} aria-pressed={occ === o} onClick={() => setOcc(o)} className={`chip ${occ === o ? "chip-on" : ""}`}>
@@ -39,7 +39,7 @@ export function SeasonStrip() {
           <div key={c.id} className="w-[64vw] max-w-[260px] shrink-0 snap-start sm:w-auto sm:max-w-none"><CardTile id={c.id} /></div>
         ))}
       </div>
-      <p className="mt-2"><Link href="/cards" className="font-bold text-gold hover:underline">See all cards →</Link></p>
+      <p className="mt-2"><Link href="/cards" className="font-bold text-pine hover:underline">See all cards →</Link></p>
     </>
   );
 }
@@ -56,12 +56,12 @@ export function FreeVsPaid() {
   return (
     <div className="grid grid-cols-2 gap-4 sm:gap-8">
       <figure>
-        <div className="overflow-hidden rounded-2xl ring-1 ring-white/10"><CardCanvas card={card} options={{ watermark: true }} resolution={360} label="Free version with a small watermark" /></div>
-        <figcaption className="mt-3"><b className="block text-lg">Free</b><span className="text-sm text-frost">Animated card, small SeasonalWishes mark</span></figcaption>
+        <div className="overflow-hidden rounded-2xl ring-1 ring-black/10"><CardCanvas card={card} options={{ watermark: true }} resolution={360} label="Free version with a small watermark" /></div>
+        <figcaption className="mt-3"><b className="block text-lg">Free</b><span className="text-sm text-muted">Animated card, small SeasonalWishes mark</span></figcaption>
       </figure>
       <figure>
-        <div className="overflow-hidden rounded-2xl ring-2 ring-gold"><CardCanvas card={card} options={{ to: "Priya", from: "Rahul", message: "Merry Christmas from all of us in Pune", face }} resolution={360} label="Personalized version with names and a face" /></div>
-        <figcaption className="mt-3"><b className="block text-lg">Personalized · <Price className="text-gold" /></b><span className="text-sm text-frost">Their name, your message, a face, no mark</span></figcaption>
+        <div className="overflow-hidden rounded-2xl ring-2 ring-pine"><CardCanvas card={card} options={{ to: "Priya", from: "Rahul", message: "Merry Christmas from all of us in Pune", face }} resolution={360} label="Personalized version with names and a face" /></div>
+        <figcaption className="mt-3"><b className="block text-lg">Personalized · <Price className="text-pine" /></b><span className="text-sm text-muted">Their name, your message, a face, no mark</span></figcaption>
       </figure>
     </div>
   );
@@ -71,11 +71,11 @@ export function StarringYou() {
   const face = useSampleFace();
   return (
     <div className="grid grid-cols-[minmax(0,.7fr)_auto_minmax(0,1fr)] items-center gap-3 sm:gap-6">
-      <div className="aspect-square overflow-hidden rounded-full ring-4 ring-white/20">
+      <div className="aspect-square overflow-hidden rounded-full ring-4 ring-black/10">
         {face && <FaceThumb face={face} />}
       </div>
-      <span className="text-3xl text-gold" aria-hidden>→</span>
-      <div className="overflow-hidden rounded-2xl ring-1 ring-white/10">
+      <span className="text-3xl text-pine" aria-hidden>→</span>
+      <div className="overflow-hidden rounded-2xl ring-1 ring-black/10">
         <CardCanvas card={getCard("snowman-night")!} options={{ face, zoom: 1.1, to: "Aarav" }} resolution={360} label="The same face placed on a snowman card" />
       </div>
     </div>

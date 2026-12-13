@@ -15,12 +15,12 @@ export default function Sheet({ open, onClose, title, children }: { open: boolea
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
       aria-label={title}
-      className="m-0 mt-auto w-full max-w-none rounded-t-3xl bg-night-2 p-0 text-snow ring-1 ring-white/10 backdrop:bg-black/60 sm:m-auto sm:max-w-md sm:rounded-3xl"
+      className="m-0 mt-auto w-full max-w-none rounded-t-3xl bg-surface p-0 text-ink ring-1 ring-black/10 backdrop:bg-black/60 sm:m-auto sm:max-w-md sm:rounded-3xl"
     >
       <div className="p-6 pb-8">
         <div className="mb-4 flex items-start justify-between gap-4">
           <h2 className="text-2xl">{title}</h2>
-          <button onClick={onClose} className="-mr-2 -mt-1 grid size-11 place-items-center rounded-full text-2xl hover:bg-white/10" aria-label="Close">×</button>
+          <button onClick={onClose} className="-mr-2 -mt-1 grid size-11 place-items-center rounded-full text-2xl hover:bg-black/5" aria-label="Close">×</button>
         </div>
         {children}
       </div>

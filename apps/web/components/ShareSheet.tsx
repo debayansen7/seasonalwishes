@@ -94,7 +94,7 @@ export default function ShareSheet({ open, onClose, card, options, paid = false,
       ) : (
         <div className="grid gap-3">
           {email && !paid && (
-            <p className="text-sm text-frost">
+            <p className="text-sm text-muted">
               Sending as {email}{" "}
               <button className="underline" onClick={() => { prefs.setEmail(null); setEmail(null); }}>change</button>
             </p>
@@ -110,11 +110,11 @@ export default function ShareSheet({ open, onClose, card, options, paid = false,
           </div>
           {video && <button className="btn-gold" onClick={shareVideo}>Share video to Instagram or WhatsApp</button>}
           <button className="btn-ghost" onClick={() => run("copy")}>Copy link</button>
-          <p className="text-sm text-frost">
+          <p className="text-sm text-muted">
             {paid ? "No watermark on your personalized card." : "Instagram Story: save the video, then add it to your Story."}
           </p>
           {!paid && (
-            <Link href={`/make/${card.id}`} className="text-sm font-bold text-gold underline-offset-4 hover:underline">
+            <Link href={`/make/${card.id}`} className="text-sm font-bold text-pine underline-offset-4 hover:underline">
               Want their name on it? Personalize it →
             </Link>
           )}
@@ -148,7 +148,7 @@ function EmailStep({ cardId, onDone }: { cardId: string; onDone: (email: string)
 
   return (
     <form onSubmit={submit} className="grid gap-4" noValidate>
-      <p className="text-frost">Free, no account. We&apos;ll email you a copy of your card.</p>
+      <p className="text-muted">Free, no account. We&apos;ll email you a copy of your card.</p>
       <div>
         <label htmlFor="gate-email" className="mb-1.5 block text-sm font-bold">Email</label>
         <input id="gate-email" type="email" inputMode="email" autoComplete="email" required className="field"
@@ -156,12 +156,12 @@ function EmailStep({ cardId, onDone }: { cardId: string; onDone: (email: string)
           aria-invalid={!!error} aria-describedby={error ? "gate-err" : undefined} />
         {error && <p id="gate-err" className="mt-1.5 text-sm text-berry">{error}</p>}
       </div>
-      <label className="flex items-start gap-3 text-sm text-frost">
+      <label className="flex items-start gap-3 text-sm text-muted">
         <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 size-5 accent-berry" />
         Send me new cards for upcoming festivals. Unsubscribe anytime.
       </label>
       <button className="btn-primary" disabled={busy}>{busy ? "One moment…" : "Get my card"}</button>
-      <p className="text-xs text-frost">
+      <p className="text-xs text-muted">
         By continuing you agree to our <Link href="/privacy" className="underline">Privacy policy</Link>.
       </p>
     </form>

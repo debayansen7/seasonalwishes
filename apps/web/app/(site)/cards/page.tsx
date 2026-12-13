@@ -20,16 +20,16 @@ export default async function Cards({ searchParams }: { searchParams: SP }) {
   };
   return (
     <section className="wrap py-10">
-      <h1 className="text-4xl sm:text-5xl">Free cards</h1>
-      <p className="mt-2 text-frost">Tap a card to play it. Send free on WhatsApp, Instagram or download.</p>
+      <h1 className="text-5xl sm:text-6xl">Free cards</h1>
+      <p className="mt-2 text-muted">Tap a card to play it. Send free on WhatsApp, Instagram or download.</p>
 
-      <div className="sticky top-16 z-30 -mx-4 mt-6 bg-night/95 px-4 py-3 backdrop-blur sm:mx-0 sm:px-0">
+      <div className="sticky top-16 z-30 -mx-4 mt-6 bg-paper/95 px-4 py-3 backdrop-blur sm:mx-0 sm:px-0">
         <div className="flex gap-2 overflow-x-auto pb-1">
           <Link href={href(undefined, style)} className={`chip shrink-0 ${!occasion ? "chip-on" : ""}`}>All</Link>
           {OCCASIONS.map((o) => (
             <Link key={o.id} href={href(o.id, style)} className={`chip shrink-0 ${occasion === o.id ? "chip-on" : ""}`}>{o.name}</Link>
           ))}
-          <span className="mx-1 w-px shrink-0 bg-white/20" aria-hidden />
+          <span className="mx-1 w-px shrink-0 bg-black/15" aria-hidden />
           {STYLES.map((s) => (
             <Link key={s.id} href={href(occasion, style === s.id ? undefined : s.id)} className={`chip shrink-0 ${style === s.id ? "chip-on" : ""}`}>{s.name}</Link>
           ))}
@@ -41,9 +41,9 @@ export default async function Cards({ searchParams }: { searchParams: SP }) {
           {list.map((c) => <CardTile key={c.id} id={c.id} />)}
         </div>
       ) : (
-        <p className="panel mt-6 p-8 text-center text-frost">No cards in this style yet. New ones arrive before New Year.</p>
+        <p className="panel mt-6 p-8 text-center text-muted">No cards in this style yet. New ones arrive before New Year.</p>
       )}
-      <p className="mt-10 text-sm text-frost">Beta placeholder designs. Final cards are on the way.</p>
+      <p className="mt-10 text-sm text-muted">Beta placeholder designs. Final cards are on the way.</p>
     </section>
   );
 }

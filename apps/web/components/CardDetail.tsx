@@ -14,25 +14,25 @@ export default function CardDetail({ id }: { id: string }) {
   const more = CARDS.filter((c) => c.id !== id && (c.style === card.style || c.occasion === card.occasion)).slice(0, 4);
   return (
     <section className="wrap py-8">
-      <Link href="/cards" className="text-sm text-frost hover:text-snow">← All cards</Link>
+      <Link href="/cards" className="text-sm text-muted hover:text-ink">← All cards</Link>
       <div className="mt-4 grid gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-center">
         <div className="mx-auto w-full max-w-[460px]">
-          <div className="overflow-hidden rounded-3xl shadow-2xl shadow-black/50 ring-1 ring-white/10">
+          <div className="overflow-hidden rounded-3xl ring-2 ring-ink shadow-[6px_6px_0_#1b1b1b]">
             <CardCanvas card={card} sealed resealKey={seal} options={{ watermark: true }} label={`${card.name}. Tap to open, then tap for sparkles.`} />
           </div>
-          <div className="mt-3 flex items-center justify-center gap-3 text-sm text-frost">
+          <div className="mt-3 flex items-center justify-center gap-3 text-sm text-muted">
             Tap to open, then tap for sparkles
             <button className="underline" onClick={() => setSeal((s) => s + 1)}>Replay</button>
           </div>
         </div>
         <div>
-          <h1 className="text-4xl sm:text-5xl">{card.name}</h1>
-          <p className="mt-3 text-lg text-frost">{card.head}. {card.defaultMessage}.</p>
+          <h1 className="text-5xl sm:text-6xl">{card.name}</h1>
+          <p className="mt-3 text-lg text-muted">{card.head}. {card.defaultMessage}.</p>
           <div className="mt-8 grid max-w-sm gap-3">
             <button className="btn-primary" onClick={() => setOpen(true)}>Send free</button>
             <Link href={`/make/${card.id}`} className="btn-ghost">Personalize · <Price /></Link>
           </div>
-          <p className="mt-3 text-sm text-frost">Free cards have a small SeasonalWishes mark.</p>
+          <p className="mt-3 text-sm text-muted">Free cards have a small SeasonalWishes mark.</p>
         </div>
       </div>
       {more.length > 0 && (

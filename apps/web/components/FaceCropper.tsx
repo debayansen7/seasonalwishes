@@ -63,7 +63,7 @@ export default function FaceCropper({ face, crop, onChange }: { face: FaceImage;
       <label htmlFor="zoom" className="mt-4 block text-sm font-bold">Zoom</label>
       <input id="zoom" type="range" min={1} max={4} step={0.01} value={crop.zoom}
         onChange={(e) => onChange({ ...crop, zoom: +e.target.value })} className="h-10 w-full accent-berry" />
-      <p className="text-sm text-frost">Drag the photo to move it. Pinch to zoom on a phone.</p>
+      <p className="text-sm text-muted">Drag the photo to move it. Pinch to zoom on a phone.</p>
     </div>
   );
 }

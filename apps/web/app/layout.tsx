@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
-import { display, sans, script } from "./fonts";
+import { cardDisplay, display, sans, script } from "./fonts";
 import { CurrencyProvider } from "@/components/Currency";
 import { ToastProvider } from "@/components/Toast";
 
@@ -10,11 +10,11 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.SITE_URL ?? "http://localhost:3000"),
 };
 
-export const viewport: Viewport = { themeColor: "#0e1b33", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#fbfaf6", width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${sans.variable} ${script.variable}`}>
+    <html lang="en" className={`${display.variable} ${sans.variable} ${script.variable} ${cardDisplay.variable}`}>
       <body className="flex min-h-dvh flex-col">
         <CurrencyProvider>
           <ToastProvider>
