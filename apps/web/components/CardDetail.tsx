@@ -17,7 +17,7 @@ export default function CardDetail({ id }: { id: string }) {
       <Link href="/cards" className="text-sm text-muted hover:text-ink">← All cards</Link>
       <div className="mt-4 grid gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-center">
         <div className="mx-auto w-full max-w-[460px]">
-          <div className="overflow-hidden rounded-3xl ring-2 ring-ink shadow-[6px_6px_0_#1b1b1b]">
+          <div className="overflow-hidden rounded-3xl ring-4 ring-white shadow-[0_14px_0_rgba(0,0,0,.12)]">
             <CardCanvas card={card} sealed resealKey={seal} options={{ watermark: true }} label={`${card.name}. Tap to open, then tap for sparkles.`} />
           </div>
           <div className="mt-3 flex items-center justify-center gap-3 text-sm text-muted">

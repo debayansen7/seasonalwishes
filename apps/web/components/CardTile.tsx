@@ -11,7 +11,7 @@ export default function CardTile({ id }: { id: string }) {
   const style = STYLES.find((s) => s.id === card.style)?.name;
   return (
     <Link href={`/cards/${card.id}`} className="group block rounded-2xl p-2 transition-colors hover:bg-black/5 focus-visible:outline-3 focus-visible:outline-pine">
-      <div className="overflow-hidden rounded-xl ring-2 ring-ink shadow-[3px_3px_0_#1b1b1b]">
+      <div className="overflow-hidden rounded-xl shadow-[0_8px_0_rgba(0,0,0,.08)]">
         <CardCanvas card={card} options={{ watermark: true }} resolution={300} interactive={false} label={`${card.name}, animated card`} />
       </div>
       <div className="mt-3 flex items-start justify-between gap-2 px-1">

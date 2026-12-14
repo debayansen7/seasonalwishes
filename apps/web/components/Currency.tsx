@@ -34,10 +34,10 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
 export function CurrencySwitch() {
   const { currency, setCurrency } = useCurrency();
   return (
-    <div className="inline-flex rounded-full p-1 ring-1 ring-black/20" role="group" aria-label="Currency">
+    <div className="inline-flex rounded-full bg-white p-1 ring-1 ring-d/15" role="group" aria-label="Currency">
       {(["INR", "USD"] as const).map((c) => (
         <button key={c} type="button" aria-pressed={currency === c} onClick={() => setCurrency(c)}
-          className={`min-h-9 rounded-full px-3 text-sm font-bold ${currency === c ? "bg-ink text-paper" : "text-muted"}`}>{c}</button>
+          className={`min-h-9 rounded-full px-3 text-sm font-bold ${currency === c ? "bg-p text-white" : "text-d"}`}>{c}</button>
       ))}
     </div>
   );

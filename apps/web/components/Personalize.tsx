@@ -57,7 +57,7 @@ export default function Personalize({ initialId }: { initialId: string }) {
     <section className="wrap py-6 sm:py-10">
       <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-start">
         <div className="md:sticky md:top-24">
-          <div className="mx-auto w-full max-w-[300px] overflow-hidden rounded-3xl ring-2 ring-ink shadow-[6px_6px_0_#1b1b1b] sm:max-w-[420px]">
+          <div className="mx-auto w-full max-w-[300px] overflow-hidden rounded-3xl ring-4 ring-white shadow-[0_14px_0_rgba(0,0,0,.12)] sm:max-w-[420px]">
             <CardCanvas card={card} options={options} sealed={sealed} resealKey={seal} label="Live preview of your card. Tap for sparkles." />
           </div>
           <p className="mt-3 text-center text-sm text-muted">
@@ -193,7 +193,7 @@ function CheckoutSheet({ open, onClose, cardName, price, testMode, onPay }: {
       {testMode && <p className="mt-4 rounded-xl bg-pine/10 p-3 text-sm text-pine">Test mode. This is a pretend checkout for beta testing: no payment is taken.</p>}
       <label htmlFor="contact" className="mb-1.5 mt-4 block text-sm font-bold">Send my card link to</label>
       <input id="contact" className="field" placeholder="Email or WhatsApp number" value={contact} onChange={(e) => setContact(e.target.value)} autoComplete="email" />
-      {error && <p className="mt-2 text-sm text-berry" role="alert">{error}</p>}
+      {error && <p className="mt-2 text-sm text-[#e11d48] font-semibold" role="alert">{error}</p>}
       <button className="btn-primary mt-5 w-full" disabled={busy} onClick={() => pay()}>{busy ? "Processing…" : `Pay ${price}`}</button>
       {testMode && <button className="mt-3 w-full text-sm text-muted underline" disabled={busy} onClick={() => pay(true)}>Simulate a failed payment</button>}
       <p className="mt-3 text-xs text-muted">UPI, cards and netbanking. Your edits are kept if payment fails.</p>

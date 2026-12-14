@@ -26,7 +26,7 @@ export default function SharedCard({ id }: { id: string }) {
   const p = data?.personalization;
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center gap-5 bg-gradient-to-b from-paper to-surface-2 p-4">
-      <div className="w-full max-w-[min(440px,calc((100dvh-180px)*0.8))] overflow-hidden rounded-3xl ring-2 ring-ink shadow-[6px_6px_0_#1b1b1b]">
+      <div className="w-full max-w-[min(440px,calc((100dvh-180px)*0.8))] overflow-hidden rounded-3xl ring-4 ring-white shadow-[0_14px_0_rgba(0,0,0,.12)]">
         {card ? (
           <CardCanvas card={card} sealed options={{ to: p?.to, from: p?.from, message: p?.message, watermark: !p }} label="A card for you. Tap to open." />
         ) : (

@@ -154,7 +154,7 @@ function EmailStep({ cardId, onDone }: { cardId: string; onDone: (email: string)
         <input id="gate-email" type="email" inputMode="email" autoComplete="email" required className="field"
           value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com"
           aria-invalid={!!error} aria-describedby={error ? "gate-err" : undefined} />
-        {error && <p id="gate-err" className="mt-1.5 text-sm text-berry">{error}</p>}
+        {error && <p id="gate-err" className="mt-1.5 text-sm text-[#e11d48] font-semibold">{error}</p>}
       </div>
       <label className="flex items-start gap-3 text-sm text-muted">
         <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 size-5 accent-berry" />

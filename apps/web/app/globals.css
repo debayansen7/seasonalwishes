@@ -1,46 +1,74 @@
 @import "tailwindcss";
 
-/* Paper and ink theme (v2). Change colours here only. */
-@theme {
-  --color-paper: #fbfaf6;
+/* Snow Globe theme (v3). Each season sets --p --s --a --t --d --bg --bg2 on <html>
+   (see lib/seasons.ts). Winter values are the fallback. */
+:root { --p:#3d4ff0; --s:#ff3d7f; --a:#ffc93c; --t:#10b39c; --d:#141a4d; --bg:#f4f5ff; --bg2:#e7e9ff; }
+
+@theme inline {
+  --color-p: var(--p);
+  --color-s: var(--s);
+  --color-a: var(--a);
+  --color-t: var(--t);
+  --color-d: var(--d);
+  --color-bg: var(--bg);
+  --color-bg2: var(--bg2);
+  --color-wa: #25d366;
+  /* Older names kept so every page follows the season */
+  --color-paper: var(--bg);
   --color-surface: #ffffff;
-  --color-surface-2: #f1efe8;
-  --color-ink: #1b1b1b;
-  --color-muted: #55524c;
-  --color-pine: #0f3d2e;
-  --color-gold: #f2b632;
-  --color-berry: #d7263d;
-  --color-berry-dark: #b01b30;
-  --font-display: var(--font-display), "Comic Sans MS", cursive;
+  --color-surface-2: var(--bg2);
+  --color-ink: var(--d);
+  --color-muted: color-mix(in srgb, var(--d) 72%, white);
+  --color-pine: var(--p);
+  --color-gold: var(--a);
+  --color-berry: var(--p);
+  --color-berry-dark: color-mix(in srgb, var(--p), #000 20%);
+  --font-display: var(--font-display), system-ui, sans-serif;
   --font-sans: var(--font-sans), system-ui, sans-serif;
   --font-script: var(--font-script), cursive;
+  --font-hi: var(--font-hi), serif;
 }
 
-html { scroll-padding-top: 80px; }
-body {
-  @apply bg-paper text-ink font-sans antialiased;
-  overflow-x: clip;
-  /* faint paper grain */
-  background-image: radial-gradient(rgba(27,27,27,.045) 1px, transparent 1px);
-  background-size: 18px 18px;
-}
-h1, h2, h3 { @apply font-display font-bold; line-height: 1.05; letter-spacing: -0.01em; }
+html { scroll-padding-top: 90px; }
+body { @apply bg-bg text-d font-sans antialiased; font-size: 17px; overflow-x: clip; transition: background-color .4s; }
+h1, h2, h3, h4 { @apply font-display font-extrabold; line-height: .98; letter-spacing: -0.035em; }
 
-@utility btn { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 font-bold transition-[transform,background-color,box-shadow] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pine disabled:cursor-not-allowed disabled:opacity-50; }
-/* Ink-outlined buttons with an offset "printed" shadow */
-@utility btn-primary { @apply btn bg-berry text-white ring-2 ring-ink shadow-[3px_3px_0_#1b1b1b] hover:-translate-y-0.5 hover:shadow-[4px_5px_0_#1b1b1b]; }
-@utility btn-ghost { @apply btn bg-surface text-ink ring-2 ring-ink hover:bg-surface-2; }
-@utility btn-gold { @apply btn bg-gold text-ink ring-2 ring-ink shadow-[3px_3px_0_#1b1b1b]; }
-@utility chip { @apply inline-flex min-h-10 items-center rounded-full bg-surface px-4 text-sm font-medium ring-1 ring-ink/40 ring-inset transition-colors hover:bg-surface-2; }
-@utility chip-on { @apply bg-ink text-paper ring-0 hover:bg-ink; }
-@utility field { @apply w-full rounded-xl bg-surface px-4 py-3 text-base text-ink ring-2 ring-ink/20 placeholder:text-muted/60 focus:outline-none focus:ring-2 focus:ring-pine; }
-@utility panel { @apply rounded-2xl bg-surface ring-2 ring-ink/80 shadow-[4px_4px_0_rgba(27,27,27,.9)]; }
-@utility wrap { @apply mx-auto w-full max-w-6xl px-4 sm:px-6; }
-/* Hand-drawn underline for a highlighted word */
-@utility scribble {
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'%3E%3Cpath d='M2 8c40-6 80-7 120-4s55 3 76-2' fill='none' stroke='%23d7263d' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E") bottom/100% 0.35em no-repeat;
-  padding-bottom: 0.1em;
-}
+@utility btn { @apply inline-flex min-h-12 items-center justify-center gap-2.5 rounded-full px-7 text-[17px] font-extrabold whitespace-nowrap transition-[transform,box-shadow,background-color] hover:-translate-y-0.5 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-d disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0; }
+@utility btn-primary { @apply btn bg-p text-white shadow-[0_5px_0_color-mix(in_srgb,var(--p),#000_30%)]; }
+@utility btn-wa { @apply btn bg-wa text-[#06361b] shadow-[0_5px_0_#179a4a]; }
+@utility btn-ghost { @apply btn bg-white text-d ring-[2.5px] ring-d ring-inset; }
+@utility btn-gold { @apply btn bg-a text-d shadow-[0_5px_0_color-mix(in_srgb,var(--a),#000_25%)]; }
+@utility chip { @apply inline-flex min-h-10 items-center rounded-full bg-white px-4 text-[15px] font-bold text-d shadow-[0_4px_14px_rgba(0,0,0,.05)] transition-colors hover:bg-bg2; }
+@utility chip-on { @apply bg-p text-white hover:bg-p; }
+@utility field { @apply w-full rounded-2xl bg-white px-4 py-3 text-base text-d ring-2 ring-d/10 placeholder:text-muted/60 focus:outline-none focus:ring-p; }
+@utility panel { @apply rounded-[28px] bg-white shadow-[0_12px_0_rgba(0,0,0,.05)]; }
+@utility wrap { @apply mx-auto w-full max-w-[1240px] px-5 md:px-10; }
+/* Highlighter bar behind a word */
+@utility hl { @apply relative text-p; z-index: 0; &::after { content: ""; position: absolute; left: 0; right: 0; bottom: .02em; height: .16em; border-radius: 6px; background: var(--a); opacity: .85; z-index: -1; } }
+@utility kicker { @apply text-[15px] font-extrabold tracking-[.12em] text-p uppercase; }
+
+/* Bunting along the top */
+.toran { position: relative; height: 36px; overflow: hidden; }
+.toran::before { content: ""; position: absolute; inset: 6px 0 auto; height: 2px; background: var(--d); opacity: .25; }
+.toran div { display: flex; gap: 6px; padding: 0 6px; }
+.toran i { flex: 0 0 28px; height: 30px; margin-top: 6px; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.toran i:nth-child(4n+1) { background: var(--p) } .toran i:nth-child(4n+2) { background: var(--a) }
+.toran i:nth-child(4n+3) { background: var(--t) } .toran i:nth-child(4n) { background: var(--s) }
+
+@keyframes spin { to { transform: rotate(360deg) } }
+@keyframes marquee { to { transform: translateX(-50%) } }
+.spin-slow { animation: spin 60s linear infinite; }
+.spin-rev { animation: spin 90s linear infinite reverse; }
+.marquee { animation: marquee 40s linear infinite; }
+
+/* Scalloped edges for coloured bands */
+.scallop { position: relative; }
+.scallop::before, .scallop::after { content: ""; position: absolute; left: 0; right: 0; height: 22px; background: radial-gradient(circle at 11px 0, transparent 11px, var(--p) 12px) 0 0 / 22px 22px; }
+.scallop::before { top: -21px; transform: scaleY(-1); }
+.scallop::after { bottom: -21px; }
+
+/* Glass highlight on globes and orbs */
+.gloss::after { content: ""; position: absolute; inset: 0; border-radius: 50%; z-index: 3; pointer-events: none; background: radial-gradient(circle at 30% 22%, rgba(255,255,255,.75) 0 5%, rgba(255,255,255,.12) 15%, transparent 30%); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }

@@ -37,7 +37,7 @@ export default function OrderView({ id }: { id: string }) {
   return (
     <section className="wrap py-10">
       <div className="grid gap-8 md:grid-cols-2 md:items-center">
-        <div className="mx-auto w-full max-w-[440px] overflow-hidden rounded-3xl ring-2 ring-ink shadow-[6px_6px_0_#d7263d]">
+        <div className="mx-auto w-full max-w-[440px] overflow-hidden rounded-3xl ring-4 ring-a shadow-[0_14px_0_rgba(0,0,0,.12)]">
           <CardCanvas card={card} options={options} label={`Your personalized ${card.name} card`} />
         </div>
         <div>
