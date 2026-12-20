@@ -23,5 +23,8 @@ const app = express();
 app.disable("x-powered-by");
 app.set("trust proxy", 1);
 app.use("/api", createApi());
+// Cards added or replaced in admin > Products (files in DATA_DIR/cards) before the built-in ones.
+const { playFiles } = await import("./apps/api/src/routes/products.ts");
+app.use(playFiles());
 app.all("/{*path}", (req, res) => handle(req, res));
 app.listen(port, () => console.log(`SeasonalWishes on http://localhost:${port}${dev ? " (dev)" : ""}`));

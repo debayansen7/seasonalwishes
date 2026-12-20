@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { CARDS, getCard, playUrl } from "@/lib/catalog";
+import { CARDS, getCard, occasionName, playUrl } from "@/lib/catalog";
 import CardFrame from "./CardFrame";
 import CardTile from "./CardTile";
 import { Price } from "./Currency";
@@ -24,22 +24,22 @@ export default function CardDetail({ id }: { id: string }) {
           </p>
         </div>
         <div>
-          <p className="kicker">{card.occasion === "newyear" ? "New Year 2027" : "Christmas 2026"}</p>
+          <p className="kicker">{card.occasion === "newyear" ? "New Year 2027" : card.occasion === "christmas" ? "Christmas 2026" : occasionName(card.occasion)}</p>
           <h1 className="text-5xl sm:text-6xl">{card.name}</h1>
           <p className="mt-3 text-lg text-muted">“{card.message}”</p>
           <div className="mt-8 grid max-w-sm gap-3">
             <button className="btn-wa" onClick={() => setOpen(true)}>Send free</button>
             <Link href={`/make/${card.id}`} className="btn-primary">
-              Add their name · <Price />
+              Add their name · <Price paise={card.prices?.name} />
             </Link>
-            {card.photo && <Link href={`/make/${card.id}?photo=1`} className="btn-ghost">Add a photo too · <Price tier="photo" /></Link>}
+            {card.photo && <Link href={`/make/${card.id}?photo=1`} className="btn-ghost">Add a photo too · <Price tier="photo" paise={card.prices?.photo} /></Link>}
           </div>
           <p className="mt-3 text-sm text-muted">Free cards say “for you”. Personalised cards show their name, your message{card.photo ? " and your photo" : ""}.</p>
         </div>
       </div>
       {more.length > 0 && (
         <>
-          <h2 className="mb-4 mt-16 text-2xl">More {card.occasion === "newyear" ? "New Year" : "Christmas"} cards</h2>
+          <h2 className="mb-4 mt-16 text-2xl">More {occasionName(card.occasion)} cards</h2>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">{more.map((c) => <CardTile key={c.id} id={c.id} />)}</div>
         </>
       )}

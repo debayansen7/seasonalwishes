@@ -60,7 +60,13 @@ Production on your PC: `npm run build` then `npm start` (one process on port 300
 - Reach: each device keeps a random code (`sw_sid`). Shared links carry it as `?ref=` plus `?d=` hops, so the admin page
   counts who saw it, who shared it, who didn't, how many new devices each share reached and how long the chains got.
 - `/rate` is the public poll: 1-5 stars per card and one favourite, one vote per device (it can be changed).
-- `/admin` shows it all, password-protected. Set `ADMIN_PASSWORD` (and restart) to switch it on. CSV export of raw events.
+- `/admin` is the back office, password-protected (`ADMIN_PASSWORD`, restart to apply):
+  - **Card stats**, **Orders** (Razorpay paid / failed / refunded, payment id, card link, refunds from the page),
+    **Customers** (download emails, send-flow names + phones, opt-in), **Products** (add, edit, hide cards, per-card
+    prices, upload a card's HTML, thumbnail and download image) and **Export** (Excel or CSV for any date range).
+  - Razorpay webhook events used: `payment.captured`, `order.paid`, `payment.failed`, `refund.processed`, `refund.failed`.
+  - Products live in the `products` store (seeded with the 10 launch cards). Uploaded card files go to `DATA_DIR/cards/<id>/`
+    and are served at the usual `/play/...` paths before the built-in ones. Pages render per request so changes show at once.
 
 ## Deploy (Hostinger Node.js app, or any Node host)
 

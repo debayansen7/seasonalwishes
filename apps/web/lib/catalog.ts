@@ -1,9 +1,10 @@
 /**
- * The live cards. Each one is a self-contained HTML file in public/play/<id>.html
- * with a thumbnail (public/play/thumbs/<id>.jpg) and a download image (public/play/download/<id>.png).
- * Keep apps/api/src/cards.ts in step when adding a card.
+ * The live cards, managed in admin > Products (the API's products store). Each card is a self-contained HTML
+ * file at /play/<id>.html with a thumbnail (/play/thumbs/<id>.jpg) and a download image (/play/download/<id>.png).
+ * The list below is only the fallback (build time, or if the API can't be reached); setCatalog() replaces it
+ * with the live list on every page render (app/layout.tsx and CatalogProvider).
  */
-export type Occasion = "christmas" | "newyear";
+export type Occasion = string;
 
 export interface Card {
   id: string;
@@ -14,6 +15,9 @@ export interface Card {
   /** Has a photo slot (₹199 tier). */
   photo: boolean;
   message: string;
+  occasionName?: string;
+  /** Prices in paise for this card (photo null = no photo tier). */
+  prices?: { name: number; photo: number | null };
 }
 
 export const CARDS: Card[] = [
@@ -29,13 +33,28 @@ export const CARDS: Card[] = [
   { id: "utsav-new-year", name: "Naya Saal Mubarak", occasion: "newyear", reveal: "Drag the flame across the diyas", photo: true, message: "May 2027 bring light, health and happiness to your whole family." },
 ];
 
-export const OCCASIONS: { id: Occasion; name: string }[] = [
-  { id: "christmas", name: "Christmas" },
-  { id: "newyear", name: "New Year" },
-];
+const KNOWN: Record<string, string> = { christmas: "Christmas", newyear: "New Year" };
+export const occasionName = (id: string) => CARDS.find((c) => c.occasion === id && c.occasionName)?.occasionName ?? KNOWN[id] ?? id;
+
+/** Festivals that have at least one live card, in catalog order. */
+export const OCCASIONS: { id: Occasion; name: string }[] = [];
+function syncOccasions() {
+  const ids = [...new Set(CARDS.map((c) => c.occasion))];
+  OCCASIONS.splice(0, OCCASIONS.length, ...ids.map((id) => ({ id, name: occasionName(id) })));
+}
+syncOccasions();
+
+/** Swap in the live catalog. Mutates in place so every import sees it. */
+export function setCatalog(list: Card[] | null | undefined) {
+  if (!list?.length) return;
+  CARDS.splice(0, CARDS.length, ...list);
+  syncOccasions();
+}
 
 export const getCard = (id: string) => CARDS.find((c) => c.id === id) ?? null;
 export const DEFAULT_CARD_ID = "winter-village";
+/** The first live card (Winter Village unless it's hidden). */
+export const defaultCardId = () => (getCard(DEFAULT_CARD_ID) ? DEFAULT_CARD_ID : CARDS[0]?.id ?? DEFAULT_CARD_ID);
 export const playUrl = (id: string, q = "") => `/play/${id}.html${q ? `?${q}` : ""}`;
 export const thumbUrl = (id: string) => `/play/thumbs/${id}.jpg`;
 export const downloadUrl = (id: string) => `/play/download/${id}.png`;

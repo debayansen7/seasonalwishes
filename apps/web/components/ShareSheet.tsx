@@ -22,7 +22,7 @@ interface Props {
 /** Free cards: WhatsApp and link are free; the image download asks for an email once. */
 export default function ShareSheet({ open, onClose, cardId, orderId, to }: Props) {
   const toast = useToast();
-  const card = getCard(cardId)!;
+  const card = getCard(cardId) ?? { name: "SeasonalWishes card" };
   const [email, setEmail] = useState<string | null>(null);
   const [step, setStep] = useState<"share" | "email">("share");
   const [pending, setPending] = useState<Action | null>(null);

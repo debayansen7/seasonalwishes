@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import CardTile from "@/components/CardTile";
 import { CARDS, OCCASIONS } from "@/lib/catalog";
+import { loadCatalog } from "@/lib/catalog.server";
 
 export const metadata: Metadata = { title: "Free cards", description: "Free interactive Christmas and New Year cards. Each one opens its own way. Send free on WhatsApp." };
 
 export default async function Cards({ searchParams }: { searchParams: Promise<{ occasion?: string }> }) {
   const { occasion } = await searchParams;
+  await loadCatalog();
   const list = CARDS.filter((c) => !occasion || c.occasion === occasion);
   return (
     <section className="wrap py-10">

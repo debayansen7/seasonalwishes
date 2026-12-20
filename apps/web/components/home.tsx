@@ -127,7 +127,7 @@ export default function Home() {
             <p className="mt-4 text-[17px] opacity-85 md:text-xl">Shake it, wipe it, pull the cord, pop the balloons. Every card opens its own way.</p>
           </div>
           <div className="-mx-1 flex gap-4 overflow-x-auto px-1 pb-8 pt-2 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible">
-            {FEATURED.map((id, i) => {
+            {FEATURED.filter((id) => getCard(id)).map((id, i) => {
               const c = getCard(id)!;
               return (
                 <Link key={id} href={`/cards/${id}`} className={`block min-w-[72%] rounded-[30px] bg-white p-3.5 pb-5 text-d shadow-[0_14px_0_rgba(0,0,0,.12)] transition-transform hover:-translate-y-2 md:min-w-0 ${["md:-rotate-[1.5deg]", "md:translate-y-6 md:rotate-1", "md:rotate-[1.5deg]"][i]}`}>

@@ -1,5 +1,6 @@
 "use client";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Export, Products } from "./AdminBackoffice";
 import { Logo } from "./Header";
 
 interface Share { key: string; n: number; pct: number }
@@ -45,7 +46,7 @@ export default function AdminDashboard() {
   const [err, setErr] = useState("");
   const [sort, setSort] = useState("views");
   const [geoCard, setGeoCard] = useState("all");
-  const [tab, setTab] = useState<"stats" | "contacts" | "orders">("stats");
+  const [tab, setTab] = useState<"stats" | "orders" | "contacts" | "products" | "export">("stats");
 
   useEffect(() => { fetch("/api/admin/session").then((r) => r.json()).then(setSession).catch(() => setErr("Can't reach the server.")); }, []);
 
@@ -75,7 +76,7 @@ export default function AdminDashboard() {
   const signOut = async () => { await fetch("/api/admin/logout", { method: "POST" }); setSession({ enabled: true, signedIn: false }); setStats(null); };
   const tabs = (
     <nav className="mb-6 flex gap-1 border-b-2 border-d/10" aria-label="Admin sections">
-      {([["stats", "Card stats"], ["contacts", "Contacts"], ["orders", "Orders"]] as const).map(([k, l]) => (
+      {([["stats", "Card stats"], ["orders", "Orders"], ["contacts", "Customers"], ["products", "Products"], ["export", "Export"]] as const).map(([k, l]) => (
         <button key={k} onClick={() => setTab(k)} aria-current={tab === k ? "page" : undefined}
           className={`-mb-0.5 border-b-[3px] px-4 py-2.5 text-lg font-extrabold ${tab === k ? "border-p text-p" : "border-transparent text-muted hover:text-d"}`}>{l}</button>
       ))}
@@ -84,6 +85,8 @@ export default function AdminDashboard() {
   const onAuthLost = () => setSession({ enabled: true, signedIn: false });
   if (tab === "contacts") return <Shell wide onSignOut={signOut}>{tabs}<Contacts onAuthLost={onAuthLost} /></Shell>;
   if (tab === "orders") return <Shell wide onSignOut={signOut}>{tabs}<Orders onAuthLost={onAuthLost} /></Shell>;
+  if (tab === "products") return <Shell wide onSignOut={signOut}>{tabs}<Products onAuthLost={onAuthLost} /></Shell>;
+  if (tab === "export") return <Shell wide onSignOut={signOut}>{tabs}<Export /></Shell>;
 
   return (
     <Shell wide onSignOut={signOut}>
@@ -263,18 +266,20 @@ function Daily({ rows }: { rows: Stats["daily"] }) {
 }
 
 interface Contact { source: string; name: string; email: string; phone: string; optedIn: boolean; consentAt: string | null; card: string; country: string; date: string }
-interface OrderRow { id: string; date: string; paidAt: string; status: string; card: string; tier: string; amountInr: number; buyerEmail: string; fromName: string; toName: string; recipientEmail: string; message: string; photo: string; paymentId: string }
+interface OrderRow { id: string; date: string; paidAt: string; status: string; card: string; tier: string; amountInr: number; buyerEmail: string; fromName: string; toName: string; recipientEmail: string; message: string; photo: string; paymentId: string; provider: string; failReason: string; refundAmountInr: number; refundStatus: string; refundId: string; refundedAt: string; cardLink: string }
 
 function useAdminList<T>(url: string, key: string, onAuthLost: () => void) {
   const [rows, setRows] = useState<T[] | null>(null);
   const [err, setErr] = useState("");
+  const lost = useRef(onAuthLost);
+  lost.current = onAuthLost;
   const load = useCallback(async () => {
     setErr("");
     const r = await fetch(url);
-    if (r.status === 401) return onAuthLost();
+    if (r.status === 401) return lost.current();
     if (!r.ok) return setErr("Couldn't load the list.");
     setRows((await r.json())[key]);
-  }, [url, key, onAuthLost]);
+  }, [url, key]);
   useEffect(() => { load(); }, [load]);
   return { rows, err, load };
 }
@@ -333,48 +338,111 @@ function Contacts({ onAuthLost }: { onAuthLost: () => void }) {
 function Orders({ onAuthLost }: { onAuthLost: () => void }) {
   const { rows, err, load } = useAdminList<OrderRow>("/api/admin/orders", "orders", onAuthLost);
   const [q, setQ] = useState("");
-  const [all, setAll] = useState(false);
-  const list = (rows ?? []).filter((o) => (all || o.status === "paid") && (!q || `${o.buyerEmail} ${o.fromName} ${o.toName} ${o.recipientEmail} ${o.card} ${o.id}`.toLowerCase().includes(q.toLowerCase())));
+  const [status, setStatus] = useState("paid");
+  const [open, setOpen] = useState<string | null>(null);
+  const list = (rows ?? []).filter((o) => (status === "all" || o.status === status) && (!q || `${o.buyerEmail} ${o.fromName} ${o.toName} ${o.recipientEmail} ${o.card} ${o.id} ${o.paymentId}`.toLowerCase().includes(q.toLowerCase())));
   const paid = (rows ?? []).filter((o) => o.status === "paid");
+  const refunded = (rows ?? []).filter((o) => o.status === "refunded");
+  const count = (s: string) => (rows ?? []).filter((o) => s === "all" || o.status === s).length;
   return (
     <>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Tile label="Paid orders" value={paid.length} />
-        <Tile label="Revenue" value={`₹${paid.reduce((a, o) => a + o.amountInr, 0).toLocaleString("en-IN")}`} />
-        <Tile label="Photo orders" value={paid.filter((o) => o.photo === "yes").length} sub="₹199 tier" />
-        <Tile label="Started, not paid" value={(rows ?? []).filter((o) => o.status !== "paid").length} sub="Abandoned or failed checkouts" />
+        <Tile label="Paid orders" value={paid.length} sub={`${paid.filter((o) => o.photo === "yes").length} with a photo`} />
+        <Tile label="Revenue (after refunds)" value={`₹${(paid.reduce((a, o) => a + o.amountInr, 0) + refunded.reduce((a, o) => a + o.amountInr - o.refundAmountInr, 0)).toLocaleString("en-IN")}`} sub="Before Razorpay fees and GST" />
+        <Tile label="Refunded" value={refunded.length} sub={`₹${refunded.reduce((a, o) => a + o.refundAmountInr, 0).toLocaleString("en-IN")} returned`} />
+        <Tile label="Failed / not finished" value={count("failed") + count("pending")} sub={`${count("failed")} failed · ${count("pending")} never paid`} />
       </div>
       <div className="mt-6 flex flex-wrap items-center gap-2">
-        <input className="field max-w-xs py-2" placeholder="Search email, name, card, order id" value={q} onChange={(e) => setQ(e.target.value)} />
-        <label className="chip cursor-pointer gap-2"><input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} /> Include unpaid</label>
+        {([["paid", "Paid"], ["refunded", "Refunded"], ["failed", "Failed"], ["pending", "Not paid"], ["all", "All"]] as const).map(([k, l]) => (
+          <button key={k} onClick={() => setStatus(k)} className={`chip ${status === k ? "chip-on" : ""}`} aria-pressed={status === k}>{l} ({count(k)})</button>
+        ))}
+        <input className="field max-w-xs py-2" placeholder="Search email, name, card, order or payment id" value={q} onChange={(e) => setQ(e.target.value)} />
         <button onClick={load} className="chip">Refresh</button>
-        <a href={`/api/admin/orders.csv${all ? "?all=1" : ""}`} className="chip chip-on">Download (CSV)</a>
       </div>
-      <p className="mt-3 text-sm text-muted">The buyer&apos;s email is your customer. The <b>recipient email</b> is only for delivering that one card: don&apos;t add it to any marketing list.</p>
+      <p className="mt-3 text-sm text-muted">Click an order for its details, the card link and refunds. The buyer&apos;s email is your customer. The <b>recipient email</b> is only for delivering that one card: don&apos;t add it to any marketing list. Downloads are in the Export tab.</p>
       {err && <p className="mt-3 text-s">{err}</p>}
       <div className="panel mt-4 overflow-x-auto p-5">
-        {rows && !list.length ? <p className="text-muted">{rows.length ? "No matches." : "No orders yet."}</p> : (
-          <table className="w-full min-w-[1100px] text-left text-[15px]">
-            <thead><tr className="border-b-2 border-d/10">{["Date", "Status", "Card", "Tier", "Amount", "Buyer email", "From", "To", "Recipient email (delivery only)", "Order"].map((h) => <th key={h} className="py-2 pr-3">{h}</th>)}</tr></thead>
+        {rows && !list.length ? <p className="text-muted">{rows.length ? "No orders match." : "No orders yet."}</p> : (
+          <table className="w-full min-w-[1000px] text-left text-[15px]">
+            <thead><tr className="border-b-2 border-d/10">{["Date", "Status", "Card", "Tier", "Amount", "Buyer email", "From", "To", "Recipient email (delivery only)"].map((h) => <th key={h} className="py-2 pr-3">{h}</th>)}</tr></thead>
             <tbody>
               {list.map((o) => (
-                <tr key={o.id} className="border-b border-d/5 hover:bg-bg" title={o.message}>
-                  <td className="py-2 pr-3 whitespace-nowrap">{when(o.paidAt || o.date)}</td>
-                  <td className="py-2 pr-3"><span className={`rounded-full px-2 py-0.5 text-sm font-bold ${o.status === "paid" ? "bg-t/15 text-t" : "bg-d/5 text-muted"}`}>{o.status}</span></td>
-                  <td className="py-2 pr-3">{o.card}</td>
-                  <td className="py-2 pr-3">{o.tier}</td>
-                  <td className="py-2 pr-3 tabular-nums">₹{o.amountInr}</td>
-                  <td className="py-2 pr-3"><a className="hover:text-p" href={`mailto:${o.buyerEmail}`}>{o.buyerEmail}</a></td>
-                  <td className="py-2 pr-3">{o.fromName || "–"}</td>
-                  <td className="py-2 pr-3 font-bold">{o.toName || "–"}</td>
-                  <td className="py-2 pr-3 text-muted">{o.recipientEmail || "–"}</td>
-                  <td className="py-2 pr-3"><a className="font-mono text-sm hover:text-p" href={`/order/${o.id}`} target="_blank">{o.id}</a></td>
-                </tr>
+                <Fragment key={o.id}>
+                  <tr className={`cursor-pointer border-b border-d/5 hover:bg-bg ${open === o.id ? "bg-bg" : ""}`} onClick={() => setOpen(open === o.id ? null : o.id)} aria-expanded={open === o.id}>
+                    <td className="py-2 pr-3 whitespace-nowrap">{when(o.paidAt || o.date)}</td>
+                    <td className="py-2 pr-3"><StatusChip s={o.status} /></td>
+                    <td className="py-2 pr-3">{o.card}</td>
+                    <td className="py-2 pr-3">{o.tier}</td>
+                    <td className="py-2 pr-3 tabular-nums">₹{o.amountInr}</td>
+                    <td className="py-2 pr-3">{o.buyerEmail}</td>
+                    <td className="py-2 pr-3">{o.fromName || "–"}</td>
+                    <td className="py-2 pr-3 font-bold">{o.toName || "–"}</td>
+                    <td className="py-2 pr-3 text-muted">{o.recipientEmail || "–"}</td>
+                  </tr>
+                  {open === o.id && <tr><td colSpan={9} className="bg-bg px-4 pb-5 pt-2"><OrderDetail o={o} onChanged={load} /></td></tr>}
+                </Fragment>
               ))}
             </tbody>
           </table>
         )}
       </div>
     </>
+  );
+}
+
+function StatusChip({ s }: { s: string }) {
+  const c = s === "paid" ? "bg-t/15 text-t" : s === "refunded" ? "bg-a/25 text-d" : s === "failed" ? "bg-s/15 text-s" : "bg-d/5 text-muted";
+  return <span className={`rounded-full px-2 py-0.5 text-sm font-bold ${c}`}>{s === "pending" ? "not paid" : s}</span>;
+}
+
+function OrderDetail({ o, onChanged }: { o: OrderRow; onChanged: () => void }) {
+  const [amount, setAmount] = useState(String(o.amountInr));
+  const [confirm, setConfirm] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  async function refund() {
+    setBusy(true); setMsg("");
+    const r = await fetch(`/api/admin/orders/${encodeURIComponent(o.id)}/refund`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ amountInr: Number(amount) }) });
+    const b = await r.json().catch(() => ({}));
+    setBusy(false); setConfirm(false);
+    if (!r.ok) return setMsg(b.error ?? "Refund failed.");
+    setMsg(`Refund started (${b.refund?.id}). Razorpay usually returns the money in 5-7 working days.`);
+    onChanged();
+  }
+  const row = (k: string, v: React.ReactNode) => <div className="grid grid-cols-[10rem_1fr] gap-3 py-1"><dt className="text-muted">{k}</dt><dd className="min-w-0 break-words">{v || "–"}</dd></div>;
+  return (
+    <div className="grid gap-6 md:grid-cols-2">
+      <dl className="text-[15px]">
+        {row("Order id", <code>{o.id}</code>)}
+        {row("Created", when(o.date))}
+        {row("Paid", o.paidAt ? when(o.paidAt) : "")}
+        {row("Payment", o.paymentId ? <span><code>{o.paymentId}</code> via {o.provider}</span> : o.provider)}
+        {o.failReason && row("Why it failed", <span className="text-s">{o.failReason}</span>)}
+        {o.refundId && row("Refund", `₹${o.refundAmountInr} · ${o.refundStatus} · ${when(o.refundedAt)} · ${o.refundId}`)}
+        {row("Message", o.message ? `“${o.message}”` : "")}
+        {row("Photo", o.photo)}
+      </dl>
+      <div className="grid content-start gap-3">
+        {o.cardLink && <a className="btn-ghost min-h-10 justify-self-start px-5 text-[15px]" href={o.cardLink} target="_blank" rel="noopener">Open the delivered card ↗</a>}
+        <a className="text-sm font-bold text-p hover:underline" href={`/order/${o.id}`} target="_blank">Buyer&apos;s order page ↗</a>
+        {o.status === "paid" && (
+          <div className="panel grid gap-2 p-4">
+            <b>Refund</b>
+            <label className="flex items-center gap-2 text-[15px]">₹<input type="number" min={1} max={o.amountInr} step={1} className="field w-28 py-1.5" value={amount} onChange={(e) => { setAmount(e.target.value); setConfirm(false); }} /> of ₹{o.amountInr}</label>
+            {!confirm ? (
+              <button className="btn-ghost min-h-10 justify-self-start px-5 text-[15px]" onClick={() => setConfirm(true)} disabled={busy}>Refund ₹{amount || 0}…</button>
+            ) : (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-sm font-bold">Send ₹{amount} back to {o.buyerEmail}? This can&apos;t be undone.</span>
+                <button className="btn-primary min-h-10 px-5 text-[15px]" onClick={refund} disabled={busy}>{busy ? "Refunding…" : "Yes, refund"}</button>
+                <button className="chip" onClick={() => setConfirm(false)}>Cancel</button>
+              </div>
+            )}
+            <p className="text-xs text-muted">The card link keeps working after a refund.</p>
+          </div>
+        )}
+        {msg && <p className="text-sm font-bold" role="status">{msg}</p>}
+      </div>
+    </div>
   );
 }

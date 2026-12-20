@@ -5,13 +5,22 @@ import { CARDS } from "../cards.js";
 import { config } from "../config.js";
 import { lookup } from "../geo.js";
 import { hmacHex, safeEq } from "../providers/payment.js";
-import { contacts, orders, toCsv } from "../people.js";
+import { buildTables, SETS, toXlsx, type Table } from "../exporter.js";
+import { contacts, orders, toCsv, type FreeSendRow } from "../people.js";
 import { buildStats } from "../stats.js";
 import type { EventLog } from "../store/eventLog.js";
+import type { PaymentProvider } from "../providers/payment.js";
 import type { JsonStore } from "../store/jsonStore.js";
-import type { Favourite, Rating } from "../types.js";
+import type { Favourite, Order, Rating, Signup } from "../types.js";
 
 interface Deps {
+  orders: JsonStore<Order>;
+  signups: JsonStore<Signup>;
+  /** The send flow's store of sender names + phones, once that flow is merged. */
+  sends?: { list(): Promise<FreeSendRow[]> };
+  /** Extra tables for the export (products). */
+  extraTables?: () => Promise<Record<string, Table>>;
+  payments: PaymentProvider;
   events: EventLog;
   ratings: JsonStore<Rating>;
   favourites: JsonStore<Favourite>;
@@ -22,7 +31,7 @@ const wrap =
   (req: Request, res: Response, next: NextFunction) =>
     fn(req, res).catch(next);
 
-function limit(max: number, windowMs: number) {
+export function limit(max: number, windowMs: number) {
   const hits = new Map<string, { n: number; t: number }>();
   return (req: Request, res: Response, next: NextFunction) => {
     const k = req.ip ?? "?";
@@ -37,7 +46,7 @@ function limit(max: number, windowMs: number) {
 const headerCountry = (req: Request) => req.header("cf-ipcountry") ?? req.header("x-vercel-ip-country") ?? req.header("x-country-code") ?? null;
 const BOT = /bot|crawl|spider|slurp|facebookexternalhit|whatsapp|preview|headless|lighthouse/i;
 const code = z.string().regex(/^[a-z0-9]{4,16}$/i);
-const cardId = z.string().refine((v) => v in CARDS, "Unknown card");
+const cardId = z.string().refine((v) => Object.hasOwn(CARDS, v), "Unknown card");
 
 const eventSchema = z.object({
   e: z.string().regex(/^[a-z_]{2,32}$/),
@@ -67,7 +76,7 @@ function cookie(req: Request, name: string) {
   return "";
 }
 
-function isAdmin(req: Request) {
+export function isAdmin(req: Request) {
   if (!adminPassword()) return false;
   const [exp, sig] = cookie(req, COOKIE).split(".");
   return !!exp && !!sig && Number(exp) > Date.now() && safeEq(hmacHex(sessionKey(), exp), sig);
@@ -117,7 +126,7 @@ export function insights(d: Deps) {
   /** Public poll results: average stars and favourite votes per card. */
   r.get("/ratings", wrap(async (_req, res) => {
     const [ratings, favs] = await Promise.all([d.ratings.list(), d.favourites.list()]);
-    const cards = Object.keys(CARDS).map((id) => {
+    const cards = Object.keys(CARDS).filter((id) => CARDS[id].live).map((id) => {
       const rs = ratings.filter((x) => x.cardId === id);
       return { id, count: rs.length, avg: rs.length ? Math.round((rs.reduce((a, x) => a + x.stars, 0) / rs.length) * 10) / 10 : 0, favourites: favs.filter((f) => f.cardId === id).length };
     });
@@ -190,12 +199,12 @@ export function insights(d: Deps) {
   r.get("/admin/contacts", wrap(async (req, res) => {
     if (!isAdmin(req)) return res.status(401).json({ error: "Sign in first." });
     res.set("cache-control", "no-store");
-    res.json({ contacts: await contacts() });
+    res.json({ contacts: await contacts(d.signups, d.sends) });
   }));
 
   r.get("/admin/contacts.csv", wrap(async (req, res) => {
     if (!isAdmin(req)) return res.status(401).end();
-    let rows = await contacts();
+    let rows = await contacts(d.signups, d.sends);
     if (req.query.optin === "1") rows = rows.filter((c) => c.optedIn);
     sendCsv(res, req.query.optin === "1" ? "contacts-opted-in" : "contacts", ["date", "source", "name", "email", "phone", "opted_in", "consent_at", "card", "country"],
       rows.map((c) => [c.date, c.source, c.name, c.email, c.phone, c.optedIn, c.consentAt, c.card, c.country]));
@@ -205,15 +214,56 @@ export function insights(d: Deps) {
   r.get("/admin/orders", wrap(async (req, res) => {
     if (!isAdmin(req)) return res.status(401).json({ error: "Sign in first." });
     res.set("cache-control", "no-store");
-    res.json({ orders: await orders() });
+    res.json({ orders: await orders(d.orders) });
   }));
 
   r.get("/admin/orders.csv", wrap(async (req, res) => {
     if (!isAdmin(req)) return res.status(401).end();
-    let rows = await orders();
+    let rows = await orders(d.orders);
     if (req.query.all !== "1") rows = rows.filter((o) => o.status === "paid");
-    sendCsv(res, "orders", ["created", "paid_at", "status", "order_id", "card", "tier", "amount_inr", "buyer_email", "from_name", "to_name", "recipient_email_DELIVERY_ONLY", "message", "photo", "payment_id"],
-      rows.map((o) => [o.date, o.paidAt, o.status, o.id, o.card, o.tier, o.amountInr, o.buyerEmail, o.fromName, o.toName, o.recipientEmail, o.message, o.photo, o.paymentId]));
+    sendCsv(res, "orders", ["created", "paid_at", "status", "order_id", "card", "tier", "amount_inr", "buyer_email", "from_name", "to_name", "recipient_email_DELIVERY_ONLY", "message", "photo", "payment_id", "fail_reason", "refund_inr", "refund_status", "refund_id", "card_link"],
+      rows.map((o) => [o.date, o.paidAt, o.status, o.id, o.card, o.tier, o.amountInr, o.buyerEmail, o.fromName, o.toName, o.recipientEmail, o.message, o.photo, o.paymentId, o.failReason, o.refundAmountInr || "", o.refundStatus, o.refundId, o.cardLink]));
+  }));
+
+  /**
+   * Download everything for a date range: ?from=2026-12-01&to=2026-12-31 (India dates, inclusive).
+   * format=xlsx gives one workbook with a sheet per table; format=csv&set=orders gives one table.
+   */
+  r.get("/admin/export", wrap(async (req, res) => {
+    if (!isAdmin(req)) return res.status(401).end();
+    const from = typeof req.query.from === "string" ? req.query.from : "", to = typeof req.query.to === "string" ? req.query.to : "";
+    const tables = await buildTables({ ...d, extra: d.extraTables }, from, to);
+    const span = from || to ? `${from || "start"}_to_${to || "today"}` : `all_${new Date().toISOString().slice(0, 10)}`;
+    res.set("cache-control", "no-store");
+    if (req.query.format === "csv") {
+      const set = String(req.query.set ?? "orders");
+      const t = tables[set];
+      if (!t) return res.status(400).end();
+      res.set("content-type", "text/csv; charset=utf-8");
+      res.set("content-disposition", `attachment; filename="seasonalwishes-${set}-${span}.csv"`);
+      return res.send(toCsv(t.header, t.rows));
+    }
+    const wanted = String(req.query.sets ?? SETS.join(",")).split(",").filter((s) => (SETS as readonly string[]).includes(s));
+    const buf = await toXlsx(tables, wanted.length ? wanted : [...SETS]);
+    res.set("content-type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    res.set("content-disposition", `attachment; filename="seasonalwishes-${span}.xlsx"`);
+    res.send(buf);
+  }));
+
+  /** Refund a paid order through Razorpay (full amount unless amountInr is given). The webhook confirms it later. */
+  r.post("/admin/orders/:id/refund", limit(10, 60_000), wrap(async (req, res) => {
+    if (!isAdmin(req)) return res.status(401).json({ error: "Sign in first." });
+    const o = await d.orders.get(String(req.params.id));
+    if (!o) return res.status(404).json({ error: "Order not found." });
+    if (o.status !== "paid") return res.status(409).json({ error: `Only paid orders can be refunded (this one is ${o.status}).` });
+    const inr = req.body?.amountInr == null ? o.amount / 100 : Number(req.body.amountInr);
+    const amount = Math.round(inr * 100);
+    if (!Number.isFinite(amount) || amount < 100 || amount > o.amount) return res.status(400).json({ error: `Refund between ₹1 and ₹${o.amount / 100}.` });
+    let r2: { id: string; status: string };
+    try { r2 = await d.payments.refund(o, amount); }
+    catch (e) { return res.status(502).json({ error: (e as Error).message }); }
+    await d.orders.put({ ...o, status: "refunded", refund: { id: r2.id, amount, status: r2.status, at: new Date().toISOString(), by: "admin" } });
+    res.json({ ok: true, refund: r2 });
   }));
 
   return r;

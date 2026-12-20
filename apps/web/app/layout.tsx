@@ -2,7 +2,9 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { cardDisplay, display, hi, sans, script } from "./fonts";
 import Script from "next/script";
+import CatalogProvider from "@/components/CatalogProvider";
 import { PricingProvider } from "@/components/Currency";
+import { loadCatalog } from "@/lib/catalog.server";
 import { SeasonProvider } from "@/components/Season";
 import { ToastProvider } from "@/components/Toast";
 import { seasonBootScript, seasonForDate, seasonVars } from "@/lib/seasons";
@@ -27,7 +29,11 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, them
 
 const GA = process.env.NEXT_PUBLIC_GA_ID;
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+// Cards come from admin > Products, so pages render per request (a cheap in-process read).
+export const dynamic = "force-dynamic";
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const catalog = await loadCatalog();
   const initial = seasonForDate();
   return (
     <html lang="en" data-season={initial} style={Object.fromEntries(seasonVars(initial).split(";").map((kv) => kv.split(":")))}
@@ -36,11 +42,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: seasonBootScript() }} />
       </head>
       <body className="flex min-h-dvh flex-col">
-        <SeasonProvider initial={initial}>
-          <PricingProvider>
-            <ToastProvider>{children}</ToastProvider>
-          </PricingProvider>
-        </SeasonProvider>
+        <CatalogProvider list={catalog}>
+          <SeasonProvider initial={initial}>
+            <PricingProvider>
+              <ToastProvider>{children}</ToastProvider>
+            </PricingProvider>
+          </SeasonProvider>
+        </CatalogProvider>
         {GA && (
           <>
             <Script src={`https://www.googletagmanager.com/gtag/js?id=${GA}`} strategy="afterInteractive" />
