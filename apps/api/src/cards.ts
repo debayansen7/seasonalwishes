@@ -1,4 +1,7 @@
 /** The live card catalog (files in apps/web/public/play). photo = the card has a photo slot. */
+/** Cards on the new send flow (preview): free sends carry the sender's name; paid needs their name + both emails. */
+export const NEW_SEND_FLOW = new Set(["winter-village"]);
+
 export const CARDS: Record<string, { name: string; photo: boolean }> = {
   "winter-village": { name: "Winter Village", photo: false },
   "frosted-window": { name: "Starring You", photo: true },

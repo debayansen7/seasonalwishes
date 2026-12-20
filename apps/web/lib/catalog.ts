@@ -39,3 +39,6 @@ export const DEFAULT_CARD_ID = "winter-village";
 export const playUrl = (id: string, q = "") => `/play/${id}.html${q ? `?${q}` : ""}`;
 export const thumbUrl = (id: string) => `/play/thumbs/${id}.jpg`;
 export const downloadUrl = (id: string) => `/play/download/${id}.png`;
+
+/** Cards on the new send flow (preview for approval): free send asks the sender's name + phone; paid = their name, both emails. */
+export const NEW_SEND_FLOW = new Set(["winter-village"]);

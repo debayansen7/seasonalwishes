@@ -379,13 +379,14 @@ if(CFG.mode==='diya'){const ds=[...document.querySelectorAll('.dy')];let drag2=f
 const $=id=>document.getElementById(id);
 ['to','from','msg'].forEach(k=>{const el=$('i_'+k);el.value=S[k];el.addEventListener('input',()=>{S[k]=el.value;render()})});
 $('i_photo').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{S.photo=r.result;render()};r.readAsDataURL(f)});
-function swSend(){const u=new URL(swShareUrl());const url=u.toString(),text=document.title.split(' |')[0]+': '+(CFG.invite||'shake the globe to open it!');
+function swSend(){swTrack('card_share',{method:'site_flow'});try{window.top.location.href='/cards/winter-village?send=1'}catch(e){location.href='/cards/winter-village?send=1'}return;const u=new URL(swShareUrl());const url=u.toString(),text=document.title.split(' |')[0]+': '+(CFG.invite||'shake the globe to open it!');
  if(navigator.share){navigator.share({title:document.title,text,url}).then(()=>swTrack('card_share',{method:'native'})).catch(()=>{})}
  else{swTrack('card_share',{method:'whatsapp'});window.open('https://wa.me/?text='+encodeURIComponent(text+' '+url),'_blank')}}
 $('i_copy').addEventListener('click',()=>{const u=new URL(swShareUrl());u.searchParams.delete('edit');['to','from','msg','photo'].forEach(k=>u.searchParams.delete(k));swTrack('card_share',{method:'copy_personalized'});['to','from'].forEach(k=>S[k]&&u.searchParams.set(k,S[k]));if(S.msg!==CFG.msg)u.searchParams.set('msg',S.msg);if(S.photo&&!S.photo.startsWith('data:'))u.searchParams.set('photo',S.photo);navigator.clipboard&&navigator.clipboard.writeText(u.toString());$('i_copy').textContent='Link copied'});
 render();
 </script>
 <script>(function(){function set(d){S.to=d.to||'';S.from=d.from||'';S.msg=d.msg||CFG.msg;S.photo=d.photo||'';render()}
+var sid=Q.get('s');if(sid&&!Q.get('p')){fetch('/api/s/'+encodeURIComponent(sid)).then(function(r){return r.ok?r.json():null}).then(function(d){if(d){S.from=d.from||'';render()}}).catch(function(){})}
 var id=Q.get('p');if(id){fetch('/api/p/'+encodeURIComponent(id)).then(function(r){return r.ok?r.json():null}).then(function(d){if(d)set(d)}).catch(function(){})}
 addEventListener('message',function(e){if(e.origin!==location.origin)return;var d=e.data;if(!d||d.sw!=='preview')return;set(d);if(d.reveal)doReveal()});
 if(window.parent!==window)try{window.parent.postMessage({sw:'ready'},location.origin)}catch(e){}})();</script>

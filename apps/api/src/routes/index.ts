@@ -8,12 +8,13 @@ import type { EmailProvider } from "../providers/email.js";
 import { hmacHex, safeEq, type PaymentProvider } from "../providers/payment.js";
 import type { DiskPhotoStorage } from "../providers/photos.js";
 import type { JsonStore } from "../store/jsonStore.js";
-import type { Order, Signup } from "../types.js";
-import { orderSchema, signupSchema } from "../validate.js";
+import type { FreeSend, Order, Signup } from "../types.js";
+import { freeSendSchema, orderSchema, signupSchema } from "../validate.js";
 
 interface Deps {
   signups: JsonStore<Signup>;
   orders: JsonStore<Order>;
+  sends: JsonStore<FreeSend>;
   email: EmailProvider;
   payments: PaymentProvider;
   photos: DiskPhotoStorage;
@@ -66,7 +67,9 @@ export function routes(d: Deps) {
     if (o.status === "paid") return o;
     const paid: Order = { ...o, status: "paid", paymentId, paidAt: now() };
     await d.orders.put(paid);
-    d.email.sendOrderReceipt(o.email, paid, { cardUrl: `${config.siteUrl}/w/${o.id}`, orderUrl: `${config.siteUrl}/order/${o.id}`, cardName: CARDS[o.cardId]?.name ?? "Your card" }).catch((e) => console.error("[email] receipt failed", e));
+    const links = { cardUrl: `${config.siteUrl}/w/${o.id}`, orderUrl: `${config.siteUrl}/order/${o.id}`, cardName: CARDS[o.cardId]?.name ?? "Your card" };
+    d.email.sendOrderReceipt(o.email, paid, links).catch((e) => console.error("[email] receipt failed", e));
+    if (o.recipientEmail) d.email.sendCardToRecipient(o.recipientEmail, paid, links).catch((e) => console.error("[email] recipient failed", e));
     return paid;
   };
 
@@ -120,6 +123,30 @@ export function routes(d: Deps) {
     }),
   );
 
+  /** Free send: sender's name on the card + their phone (opt-in reminders only if ticked). */
+  r.post(
+    "/sends",
+    limit(20, 60_000),
+    wrap(async (req, res) => {
+      const b = freeSendSchema.parse(req.body);
+      const t = now();
+      const send: FreeSend = { id: newId(), cardId: b.cardId, fromName: b.fromName, phone: b.phone, optIn: b.optIn, consentAt: b.optIn ? t : null, country: country(req), createdAt: t };
+      await d.sends.put(send);
+      res.status(201).json({ id: send.id });
+    }),
+  );
+
+  /** What a free-sent card shows: only the sender's name, never the phone. */
+  r.get(
+    "/s/:id",
+    wrap(async (req, res) => {
+      const s = await d.sends.get(String(req.params.id));
+      if (!s) return res.status(404).json({ error: "not_found" });
+      res.set("cache-control", "public, max-age=300");
+      res.json({ cardId: s.cardId, from: s.fromName });
+    }),
+  );
+
   r.post(
     "/orders",
     limit(10, 60_000),
@@ -129,7 +156,7 @@ export function routes(d: Deps) {
       const id = newId();
       const photo = body.tier === "photo" && body.photo ? await d.photos.save(id, body.photo) : null;
       const order: Order = {
-        id, cardId: body.cardId, tier: body.tier, currency: "INR", amount: tier.amount, email: body.email,
+        id, cardId: body.cardId, tier: body.tier, currency: "INR", amount: tier.amount, email: body.email, recipientEmail: body.recipientEmail ?? null,
         personalization: body.personalization, photo, status: "pending", provider: d.payments.name,
         providerRef: null, paymentId: null, createdAt: now(), paidAt: null,
       };

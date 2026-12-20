@@ -10,6 +10,8 @@ export interface EmailProvider {
   sendFreeCard(to: string, card: { cardId: string; cardName: string; shareUrl: string; cardUrl: string }): Promise<void>;
   /** Transactional: receipt + private link for a paid card. */
   sendOrderReceipt(to: string, order: Order, links: { cardUrl: string; orderUrl: string; cardName: string }): Promise<void>;
+  /** Transactional: deliver a paid card to its recipient. Their address is used for nothing else. */
+  sendCardToRecipient(to: string, order: Order, links: { cardUrl: string; cardName: string }): Promise<void>;
 }
 
 /** Logs instead of sending (local development, or no mail settings). */
@@ -18,6 +20,7 @@ export class ConsoleEmailProvider implements EmailProvider {
   async upsertContact(s: Signup) { console.log(`[email] contact ${s.email} consent=${s.marketingConsent}`); }
   async sendFreeCard(to: string, c: { cardId: string; shareUrl: string }) { console.log(`[email] free card "${c.cardId}" to ${to}: ${c.shareUrl}`); }
   async sendOrderReceipt(to: string, o: Order, l: { cardUrl: string }) { console.log(`[email] receipt ${o.id} to ${to}: ${l.cardUrl}`); }
+  async sendCardToRecipient(to: string, o: Order, l: { cardUrl: string }) { console.log(`[email] card ${o.id} delivered to recipient ${to}: ${l.cardUrl}`); }
 }
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -65,6 +68,10 @@ export class SmtpEmailProvider implements EmailProvider {
       `Your free card: ${c.cardName}\n\nOpen or send it: ${c.shareUrl}\nPersonalise it from ₹99: ${c.cardUrl}\n`,
     );
   }
+  async sendCardToRecipient(to: string, o: Order, l: { cardUrl: string; cardName: string }) {
+    const m = recipientEmail(o, l);
+    await this.send(to, m.subject, m.html, m.text);
+  }
   async sendOrderReceipt(to: string, o: Order, l: { cardUrl: string; orderUrl: string; cardName: string }) {
     const who = o.personalization.to ? `for ${o.personalization.to}` : "";
     await this.send(
@@ -81,6 +88,21 @@ export class SmtpEmailProvider implements EmailProvider {
       `Your card ${who} is ready.\n\nPrivate link: ${l.cardUrl}\nOrder page: ${l.orderUrl}\nPaid ₹${(o.amount / 100).toFixed(0)}, order ${o.id}\n\nSomething wrong? Reply to this email within 7 days.\n`,
     );
   }
+}
+
+export function recipientEmail(o: Order, l: { cardUrl: string; cardName: string }) {
+  const from = o.personalization.from || "Someone";
+  const to = o.personalization.to;
+  return {
+    subject: `${from} sent you a card${to ? `, ${to}` : ""}`,
+    html: layout(
+      `${esc(from)} sent you a card`,
+      `<p style="margin:0;font-size:16px;line-height:1.5">${to ? `Hi ${esc(to)}! ` : ""}${esc(from)} made you <b>${esc(l.cardName)}</b>, an interactive card that opens like a little gift. Tap below to open it.</p>`,
+      { href: l.cardUrl, label: "Open your card" },
+      `${esc(from)} asked SeasonalWishes to deliver this card to you. We use your email only for this card and won't send you anything else.`,
+    ),
+    text: `${from} sent you a card: ${l.cardName}\n\nOpen it: ${l.cardUrl}\n\nWe use your email only to deliver this card.\n`,
+  };
 }
 
 export function createEmailProvider(cfg: { kind: string; host: string; port: number; user: string; pass: string; from: string; replyTo?: string }): EmailProvider {

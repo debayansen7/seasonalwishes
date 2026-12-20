@@ -26,6 +26,8 @@ export interface Order {
   currency: "INR";
   amount: number;
   email: string;
+  /** Recipient's email: used only to deliver this card, never for marketing. */
+  recipientEmail: string | null;
   personalization: Personalization;
   /** File name in DATA_DIR/photos, for photo orders. */
   photo: string | null;
@@ -37,4 +39,17 @@ export interface Order {
   paymentId: string | null;
   createdAt: string;
   paidAt: string | null;
+}
+
+/** A free send: the sender's name shows on the card ("From ..."); their phone is kept for opt-in reminders only. */
+export interface FreeSend {
+  id: string;
+  cardId: string;
+  fromName: string;
+  /** E.164, e.g. +919876543210 */
+  phone: string;
+  optIn: boolean;
+  consentAt: string | null;
+  country: string | null;
+  createdAt: string;
 }

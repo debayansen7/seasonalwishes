@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api, type PublicOrder } from "@/lib/api";
-import { getCard } from "@/lib/catalog";
+import { getCard, NEW_SEND_FLOW } from "@/lib/catalog";
 import CardFrame from "./CardFrame";
 import ShareSheet from "./ShareSheet";
 import { useToast } from "./Toast";
@@ -63,7 +63,7 @@ export default function OrderView({ id }: { id: string }) {
             <button className="btn-wa" onClick={() => setOpen(true)}>Send on WhatsApp</button>
             <Link href="/cards" className="btn-ghost">Make another card</Link>
           </div>
-          <p className="mt-4 text-sm text-muted">We've emailed you this link too. Order code: {order.id}</p>
+          <p className="mt-4 text-sm text-muted">We've emailed you this link{NEW_SEND_FLOW.has(order.cardId) ? ", and emailed the card to them" : " too"}. Order code: {order.id}</p>
         </div>
       </div>
       <ShareSheet open={open} onClose={() => setOpen(false)} cardId={order.cardId} orderId={order.id} to={order.personalization.to} />

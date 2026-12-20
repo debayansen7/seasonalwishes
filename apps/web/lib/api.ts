@@ -23,7 +23,9 @@ export const api = {
   pricing: () => call<Pricing>("/pricing"),
   signup: (email: string, marketingConsent: boolean, cardId: string) =>
     call<{ ok: true }>("/signups", { method: "POST", body: JSON.stringify({ email, marketingConsent, cardId }) }),
-  createOrder: (b: { cardId: string; tier: Tier; email: string; personalization: Personalization; photo?: string }) =>
+  createSend: (b: { cardId: string; fromName: string; phone: string; optIn: boolean }) =>
+    call<{ id: string }>("/sends", { method: "POST", body: JSON.stringify(b) }),
+  createOrder: (b: { cardId: string; tier: Tier; email: string; recipientEmail?: string; personalization: Personalization; photo?: string }) =>
     call<{ order: PublicOrder; checkout: Checkout; testMode: boolean }>("/orders", { method: "POST", body: JSON.stringify(b) }),
   verifyOrder: (id: string, payload: unknown) =>
     call<PublicOrder>(`/orders/${encodeURIComponent(id)}/verify`, { method: "POST", body: JSON.stringify(payload) }),
