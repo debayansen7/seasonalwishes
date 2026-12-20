@@ -1,0 +1,40 @@
+import type { Tier } from "./config.js";
+
+export interface Personalization {
+  to: string;
+  from: string;
+  message: string;
+}
+
+export interface Signup {
+  id: string;
+  email: string;
+  marketingConsent: boolean;
+  consentAt: string | null;
+  firstCardId: string;
+  country: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type OrderStatus = "pending" | "paid" | "failed";
+
+export interface Order {
+  id: string;
+  cardId: string;
+  tier: Tier;
+  currency: "INR";
+  amount: number;
+  email: string;
+  personalization: Personalization;
+  /** File name in DATA_DIR/photos, for photo orders. */
+  photo: string | null;
+  status: OrderStatus;
+  provider: string;
+  /** Provider's order id (Razorpay order_...). */
+  providerRef: string | null;
+  /** Provider's payment id (Razorpay pay_...). */
+  paymentId: string | null;
+  createdAt: string;
+  paidAt: string | null;
+}

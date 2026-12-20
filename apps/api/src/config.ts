@@ -1,0 +1,26 @@
+import path from "node:path";
+import os from "node:os";
+
+export type Tier = "name" | "photo";
+
+/** Prices in paise. Change here only. Decided 20 Dec 2026: ₹99 name + message, ₹199 with a photo. */
+export const TIERS: Record<Tier, { amount: number; label: string; title: string }> = {
+  name: { amount: 9900, label: "₹99", title: "Name and message" },
+  photo: { amount: 19900, label: "₹199", title: "Name, message and photo" },
+};
+
+const isProd = process.env.NODE_ENV === "production";
+const rzpKey = process.env.RAZORPAY_KEY_ID ?? "";
+const rzpSecret = process.env.RAZORPAY_KEY_SECRET ?? "";
+
+export const config = {
+  isProd,
+  port: Number(process.env.PORT ?? 4000),
+  siteUrl: (process.env.SITE_URL ?? "http://localhost:3000").replace(/\/$/, ""),
+  /** Outside the app folder by default, so redeploys never wipe orders or photos. */
+  dataDir: process.env.DATA_DIR ?? (isProd ? path.join(os.homedir(), "seasonalwishes-data") : path.resolve(process.cwd(), "data")),
+  /** razorpay when keys are set. mock (free fake checkout) only outside production, or with ALLOW_MOCK_PAYMENTS=1. */
+  paymentProvider: rzpKey && rzpSecret ? "razorpay" : isProd && process.env.ALLOW_MOCK_PAYMENTS !== "1" ? "none" : "mock",
+  razorpay: { keyId: rzpKey, keySecret: rzpSecret, webhookSecret: process.env.RAZORPAY_WEBHOOK_SECRET ?? "" },
+  emailProvider: process.env.EMAIL_PROVIDER ?? "console",
+};
