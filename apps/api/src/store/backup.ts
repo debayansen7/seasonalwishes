@@ -7,6 +7,7 @@ import { dbPool, parseJson } from "./db.js";
  * - backups/YYYY-MM-DD/<table>.json: every sw_* table (or every *.json store file when there is no database),
  *   plus the events .ndjson files. Kept for KEEP_DAYS days.
  * - backups/photos/: a copy of every uploaded photo. Photos never change, so new ones are added and none are removed.
+ * - backups/cards/: a copy of card files uploaded in admin (new or changed files are copied; none are removed).
  * Checks every hour and makes today's backup if it's missing, so a restart never skips a day.
  */
 const KEEP_DAYS = 30;
@@ -70,12 +71,27 @@ export async function backupNow(dataDir: string, force = false) {
     copied++;
   }
 
+  // Card files uploaded in admin (DATA_DIR/cards/<id>/...): mirror new or changed files.
+  const cards = path.join(dataDir, "cards");
+  const cardBak = path.join(root, "cards");
+  for (const id of await safeReaddir(cards)) {
+    for (const f of await safeReaddir(path.join(cards, id))) {
+      const src = path.join(cards, id, f);
+      const dst = path.join(cardBak, id, f);
+      const [a, b] = await Promise.all([fs.stat(src).catch(() => null), fs.stat(dst).catch(() => null)]);
+      if (!a?.isFile() || (b && b.size === a.size && b.mtimeMs >= a.mtimeMs)) continue;
+      await fs.mkdir(path.dirname(dst), { recursive: true });
+      await fs.copyFile(src, dst);
+      copied++;
+    }
+  }
+
   // Drop dated folders older than KEEP_DAYS.
   const cutoff = new Date(Date.now() - KEEP_DAYS * 86400_000).toISOString().slice(0, 10);
   for (const f of await safeReaddir(root)) {
     if (/^\d{4}-\d{2}-\d{2}$/.test(f) && f < cutoff) await fs.rm(path.join(root, f), { recursive: true, force: true });
   }
-  console.log(`[backup] ${day}: ${JSON.stringify(counts)}, ${copied} new photos`);
+  console.log(`[backup] ${day}: ${JSON.stringify(counts)}, ${copied} new photo/card files`);
   return { day, counts, photosCopied: copied };
 }
 
