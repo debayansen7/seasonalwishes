@@ -1,33 +1,29 @@
-import type { Currency } from "./settings";
+import type { Tier } from "./settings";
 
-export interface Personalization { to: string; from: string; message: string; music: string; hasFace: boolean }
+export interface Personalization { to: string; from: string; message: string }
 export interface PublicOrder {
-  id: string; cardId: string; status: "pending" | "paid" | "failed"; currency: Currency; amount: number;
-  personalization: Personalization; shareId: string | null; paidAt: string | null;
+  id: string; cardId: string; tier: Tier; status: "pending" | "paid" | "failed"; amount: number;
+  personalization: Personalization; hasPhoto: boolean; paidAt: string | null;
 }
 export interface Checkout { provider: string; checkoutId: string; publicData: Record<string, string> }
+export interface Pricing { tiers: Record<Tier, { amount: number; label: string; title: string }>; testMode: boolean; provider: string }
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`/api${path}`, {
-    ...init,
-    headers: { "content-type": "application/json", ...(init?.headers ?? {}) },
-  });
+  const res = await fetch(`/api${path}`, { ...init, headers: { "content-type": "application/json", ...(init?.headers ?? {}) } });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new ApiError(res.status, body?.issues?.[0] ?? body?.reason ?? body?.error ?? "Something went wrong");
   return body as T;
 }
 
 export const api = {
-  pricing: () => call<{ prices: Record<Currency, { amount: number; label: string }>; suggested: Currency; testMode: boolean }>("/pricing"),
+  pricing: () => call<Pricing>("/pricing"),
   signup: (email: string, marketingConsent: boolean, cardId: string) =>
-    call<{ ok: true; shareId: string }>("/signups", { method: "POST", body: JSON.stringify({ email, marketingConsent, cardId }) }),
-  createShare: (cardId: string) => call<{ id: string }>("/shares", { method: "POST", body: JSON.stringify({ cardId }) }),
-  getShare: (id: string) => call<{ id: string; cardId: string; personalization: Personalization | null }>(`/shares/${encodeURIComponent(id)}`),
-  createOrder: (b: { cardId: string; currency: Currency; contact: string; personalization: Personalization }) =>
+    call<{ ok: true }>("/signups", { method: "POST", body: JSON.stringify({ email, marketingConsent, cardId }) }),
+  createOrder: (b: { cardId: string; tier: Tier; email: string; personalization: Personalization; photo?: string }) =>
     call<{ order: PublicOrder; checkout: Checkout; testMode: boolean }>("/orders", { method: "POST", body: JSON.stringify(b) }),
   verifyOrder: (id: string, payload: unknown) =>
     call<PublicOrder>(`/orders/${encodeURIComponent(id)}/verify`, { method: "POST", body: JSON.stringify(payload) }),

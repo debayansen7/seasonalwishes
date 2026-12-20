@@ -1,25 +1,22 @@
-"use client";
 import Link from "next/link";
-import { getCard } from "@/lib/cards/catalog";
-import { OCCASIONS, STYLES } from "@/lib/cards/types";
-import CardCanvas from "./CardCanvas";
+import { getCard, OCCASIONS, thumbUrl } from "@/lib/catalog";
 
-/** Takes an id (not the card object) so server pages can render it. */
 export default function CardTile({ id }: { id: string }) {
   const card = getCard(id);
   if (!card) return null;
-  const style = STYLES.find((s) => s.id === card.style)?.name;
   return (
-    <Link href={`/cards/${card.id}`} className="group block rounded-2xl p-2 transition-colors hover:bg-black/5 focus-visible:outline-3 focus-visible:outline-pine">
+    <Link href={`/cards/${card.id}`} className="group block rounded-2xl p-2 transition-colors hover:bg-black/5 focus-visible:outline-3 focus-visible:outline-p">
       <div className="overflow-hidden rounded-xl shadow-[0_8px_0_rgba(0,0,0,.08)]">
-        <CardCanvas card={card} options={{ watermark: true }} resolution={300} interactive={false} label={`${card.name}, animated card`} />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={thumbUrl(card.id)} alt={`${card.name} card`} width={540} height={960} loading="lazy"
+          className="aspect-[9/16] w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
       </div>
-      <div className="mt-3 flex items-start justify-between gap-2 px-1">
-        <div>
-          <h3 className="text-lg">{card.name}</h3>
-          <p className="text-sm text-muted">{OCCASIONS.find((o) => o.id === card.occasion)?.name} · {style}</p>
+      <div className="mt-3 px-1">
+        <div className="flex items-start justify-between gap-2">
+          <h3 className="text-lg leading-tight">{card.name}</h3>
+          <span className="shrink-0 rounded-full bg-p/10 px-2.5 py-1 text-xs font-bold text-p">{card.photo ? "Photo" : "Free"}</span>
         </div>
-        <span className="shrink-0 rounded-full bg-pine/10 px-2.5 py-1 text-xs font-bold text-pine">{card.style === "starring-you" ? "Face" : "Free"}</span>
+        <p className="text-sm text-muted">{OCCASIONS.find((o) => o.id === card.occasion)?.name} · {card.reveal}</p>
       </div>
     </Link>
   );

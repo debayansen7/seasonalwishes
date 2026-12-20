@@ -8,9 +8,7 @@ const set = (k: string, v: string | null) => {
 export const prefs = {
   email: () => get("sw.email"),
   setEmail: (v: string | null) => set("sw.email", v),
-  currency: () => get("sw.currency") as "INR" | "USD" | null,
-  setCurrency: (v: "INR" | "USD") => set("sw.currency", v),
-  /** Small JPEG of the buyer's face, kept on this device only, keyed by order. */
-  face: (orderId: string) => get(`sw.face.${orderId}`),
-  setFace: (orderId: string, dataUrl: string) => set(`sw.face.${orderId}`, dataUrl),
+  /** Paid order ids made on this device, newest first, so people can find their links again. */
+  orders: (): string[] => { try { return JSON.parse(get("sw.orders") ?? "[]"); } catch { return []; } },
+  addOrder: (id: string) => set("sw.orders", JSON.stringify([id, ...prefs.orders().filter((x) => x !== id)].slice(0, 20))),
 };

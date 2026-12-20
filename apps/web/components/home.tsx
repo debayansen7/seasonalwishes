@@ -1,5 +1,8 @@
 "use client";
 import Link from "next/link";
+import { getCard, thumbUrl } from "@/lib/catalog";
+
+const FEATURED = ["winter-village", "frosted-window", "midnight-city"];
 import { FAQ } from "@/app/(site)/faq/data";
 import { SEASONS, SEASON_ORDER, type SeasonId } from "@/lib/seasons";
 import { Price } from "./Currency";
@@ -28,7 +31,7 @@ function Globe({ season }: { season: SeasonId }) {
       <div aria-hidden className="spin-rev absolute size-[340px] rounded-full border-[3px] border-dashed border-s opacity-50 md:size-[560px]" />
       <Sticker className="left-2 top-2.5 -rotate-6 bg-white text-d md:left-0 md:top-10"><span className="block text-xl md:text-[28px]">₹0</span><small>to send, always</small></Sticker>
       <Sticker className="right-2 top-11 rotate-[5deg] bg-t text-white md:right-0 md:top-[90px]">Tap to open<small>then tap for sparkles</small></Sticker>
-      <Sticker className="bottom-11 left-2 rotate-[4deg] bg-s text-white md:bottom-[70px] md:left-2.5">Add your face<small>for <Price /></small></Sticker>
+      <Sticker className="bottom-11 left-2 rotate-[4deg] bg-s text-white md:bottom-[70px] md:left-2.5">Add a photo<small>for <Price tier="photo" /></small></Sticker>
       <Link href="/cards" className="relative z-[2] block w-[270px] md:w-[440px]" aria-label={`${s.name} snow globe. Browse cards`}>
         <div className="gloss relative aspect-square overflow-hidden rounded-full border-[6px] border-white/85 shadow-[inset_0_0_60px_rgba(255,255,255,.5),0_30px_60px_color-mix(in_srgb,var(--p),transparent_70%)]">
           <Scene season={season} className="saturate-[1.15]" />
@@ -62,7 +65,6 @@ export default function Home() {
   const { season, current, setSeason } = useSeason();
   const s = SEASONS[season];
   const ribbon = SEASON_ORDER.flatMap((k) => SEASONS[k].festivals.slice(0, 4));
-  const winterLinks: Record<string, string> = { Christmas: "/cards?occasion=christmas", "New Year": "/cards?occasion=newyear" };
 
   return (
     <>
@@ -71,11 +73,11 @@ export default function Home() {
           <span className="inline-block -rotate-2 rounded-full bg-a px-4 py-1.5 text-base font-extrabold text-d">{s.eyebrow}</span>
           <h1 className="my-5 text-[56px] leading-[.92] md:text-[80px] lg:text-[96px]">{s.h1[0]} <span className="hl">{s.h1[1]}</span></h1>
           <p className="max-w-[520px] text-lg leading-normal opacity-85 md:text-[21px]">
-            Animated greeting cards for every festival and everyone you love, from Dadi to your bestie. Free on WhatsApp. Make it theirs for <Price className="font-extrabold" />.
+            Animated greeting cards for every festival and everyone you love, from Dadi to your bestie. Free on WhatsApp. Add their name for <Price className="font-extrabold" />.
           </p>
           <div className="my-7 flex flex-wrap gap-4 [&>*]:w-full sm:[&>*]:w-auto">
             <Link href="/cards" className="btn-wa">Send free on WhatsApp</Link>
-            <Link href="/make" className="btn-ghost">Put your face on a card</Link>
+            <Link href="/make" className="btn-ghost">Add their name · ₹99</Link>
           </div>
           <div className="flex items-center gap-3.5 text-base font-bold">
             <div className="flex [&>*]:-ml-3 [&>*]:border-[3px] [&>*]:border-bg">
@@ -120,23 +122,22 @@ export default function Home() {
       <section className="scallop my-8 bg-p py-[70px] text-white md:py-[100px]">
         <div className="wrap">
           <div className="mx-auto mb-9 max-w-[780px] text-center md:mb-14">
-            <div className="kicker text-a">This {s.name.toLowerCase()}</div>
+            <div className="kicker text-a">Christmas &amp; New Year</div>
             <h2 className="mt-2.5 text-[42px] md:text-[64px]">Is season ke <span className="text-a">cards.</span></h2>
-            <p className="mt-4 text-[17px] opacity-85 md:text-xl">Each one opens like a little gift and ends on your words.</p>
+            <p className="mt-4 text-[17px] opacity-85 md:text-xl">Shake it, wipe it, pull the cord, pop the balloons. Every card opens its own way.</p>
           </div>
           <div className="-mx-1 flex gap-4 overflow-x-auto px-1 pb-8 pt-2 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible">
-            {s.tiles.map(([title, fest], i) => {
-              const href = season === "winter" ? winterLinks[fest] : undefined;
-              const inner = (
-                <>
-                  <div className="aspect-[4/5] overflow-hidden rounded-[20px]"><Scene season={season} v={i} title={title} sub="FOR PRIYA" className="saturate-[1.15]" /></div>
-                  <h4 className="mt-3.5 text-2xl">{title.length < 20 ? title : fest}</h4>
-                  <div className="mt-2 flex items-center justify-between"><p className="font-semibold opacity-70">{fest}</p>
-                    <b className="rounded-full bg-bg2 px-3.5 py-1.5 text-sm">{href ? "Free" : "Coming soon"}</b></div>
-                </>
+            {FEATURED.map((id, i) => {
+              const c = getCard(id)!;
+              return (
+                <Link key={id} href={`/cards/${id}`} className={`block min-w-[72%] rounded-[30px] bg-white p-3.5 pb-5 text-d shadow-[0_14px_0_rgba(0,0,0,.12)] transition-transform hover:-translate-y-2 md:min-w-0 ${["md:-rotate-[1.5deg]", "md:translate-y-6 md:rotate-1", "md:rotate-[1.5deg]"][i]}`}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={thumbUrl(id)} alt={`${c.name} card`} loading="lazy" className="aspect-[4/5] w-full rounded-[20px] object-cover object-top" />
+                  <h4 className="mt-3.5 text-2xl">{c.name}</h4>
+                  <div className="mt-2 flex items-center justify-between gap-2"><p className="font-semibold opacity-70">{c.reveal}</p>
+                    <b className="shrink-0 rounded-full bg-bg2 px-3.5 py-1.5 text-sm">Free</b></div>
+                </Link>
               );
-              const cls = `block min-w-[72%] rounded-[30px] bg-white p-3.5 pb-5 text-d shadow-[0_14px_0_rgba(0,0,0,.12)] transition-transform hover:-translate-y-2 md:min-w-0 ${["md:-rotate-[1.5deg]", "md:translate-y-6 md:rotate-1", "md:rotate-[1.5deg]"][i]}`;
-              return href ? <Link key={title} href={href} className={cls}>{inner}</Link> : <div key={title} className={cls}>{inner}</div>;
             })}
           </div>
           <p className="mt-6 text-center"><Link href="/cards" className="btn-gold">See all free cards</Link></p>
@@ -150,7 +151,7 @@ export default function Home() {
             {([
               ["dadi", "#ffd23f", "For Dadi & Nana", "Big, clear text. One tap and it plays. No app, no sign-up, nothing to install.", ["Opens in any phone browser", "Comes straight on WhatsApp"]],
               ["mom", "#10b39c", "For Mom & Dad", "Their name written in, your message at the end. Feels like a card you'd post, not a forward.", ["Name and message", "Hindi, English or Hinglish"]],
-              ["kid", "#ff3d7f", "For the group chat", "Put your face on the card. Post it as a Reel or a Status.", ["Your face on the card", "9:16 video for Reels"]],
+              ["kid", "#ff3d7f", "For the group chat", "Put your photo in the card and send the link to the group.", ["Your photo on the card", "Opens its own way, every time"]],
             ] as const).map(([k, c, h, p, li]) => (
               <div key={h} className="relative overflow-hidden rounded-[32px] bg-white p-7 md:p-9">
                 <div aria-hidden className="absolute -bottom-10 -right-10 size-[150px] rounded-full opacity-[.18]" style={{ background: c }} />
@@ -168,7 +169,7 @@ export default function Home() {
         <div className="wrap">
           <SectionHead k="Bas teen steps" title="Pick. Personalise." hl="Send." />
           <ol className="grid gap-6 md:grid-cols-3">
-            {[["Pick a card", "Tap any card to watch it open and play."], ["Make it theirs", "Their name, your words, even your face. Optional."], ["Send it", "WhatsApp, Instagram Story, or a 9:16 video."]].map(([h, p], i) => (
+            {[["Pick a card", "Tap any card to watch it open and play."], ["Make it theirs", "Their name, your words, even your photo. Optional."], ["Send it", "A link on WhatsApp, or the image for your Status."]].map(([h, p], i) => (
               <li key={h} className="rounded-[30px] border-[3px] border-dashed bg-white p-8 text-center" style={{ borderColor: "color-mix(in srgb, var(--p), transparent 50%)" }}>
                 <div className="mx-auto mb-4 grid size-[76px] place-items-center rounded-full font-display text-[34px] font-extrabold text-d" style={{ background: "radial-gradient(circle, var(--a) 50%, var(--p) 51% 64%, var(--s) 65%)" }}>{i + 1}</div>
                 <h3 className="text-[28px]">{h}</h3>
@@ -190,8 +191,8 @@ export default function Home() {
                 </div>
                 <div>
                   <h3 className="text-[30px]">{paid ? "Personalised" : "Free"}</h3>
-                  <div className={`font-display text-[44px] leading-none font-extrabold md:text-[60px] ${paid ? "text-a" : "text-p"}`}>{paid ? <Price /> : "₹0"}</div>
-                  <ul className="mt-2">{(paid ? ["Their name & your message", "Your face on select cards", "No mark · HD video"] : ["Animated card", "WhatsApp & Instagram", "Small SeasonalWishes mark"]).map((x) => (
+                  <div className={`font-display text-[44px] leading-none font-extrabold md:text-[60px] ${paid ? "text-a" : "text-p"}`}>{paid ? <Price /> : "₹0"}{paid && <span className="ml-2 align-middle text-lg font-bold opacity-90">· <Price tier="photo" /> with photo</span>}</div>
+                  <ul className="mt-2">{(paid ? ["Their name & your message", "Your photo on photo cards", "A private link, just for them"] : ["Interactive card", "WhatsApp & Instagram", "Says “for you”"]).map((x) => (
                     <li key={x} className="py-1 font-semibold"><span className={`mr-2 font-extrabold ${paid ? "text-a" : "text-p"}`}>✓</span>{x}</li>))}</ul>
                   <Link href={paid ? "/make" : "/cards"} className={`${paid ? "btn-primary" : "btn-wa"} mt-4 min-h-11 px-5 text-[15px]`}>{paid ? "Personalise" : "Send free"}</Link>
                 </div>
@@ -206,8 +207,8 @@ export default function Home() {
           <div className="grid items-center gap-10 rounded-[30px] px-6 py-8 text-white md:grid-cols-[1.1fr_1fr] md:rounded-[40px] md:p-14" style={{ background: "linear-gradient(120deg, var(--p), var(--s))" }}>
             <div>
               <h2 className="text-[42px] md:text-[64px]">Aapka chehra,<br /><span className="text-a">their festival.</span></h2>
-              <p className="mb-6 mt-4 text-lg leading-normal opacity-95 md:text-xl">Add a selfie and star in the card. Your photo stays on your phone and is never uploaded.</p>
-              <Link href="/make/snowman-night" className="btn-ghost">Try with your photo</Link>
+              <p className="mb-6 mt-4 text-lg leading-normal opacity-95 md:text-xl">Add your photo and star in the card. It shows only on the private link you send.</p>
+              <Link href="/make/frosted-window?photo=1" className="btn-ghost">Try with your photo</Link>
             </div>
             <div className="flex items-center justify-center gap-4">
               <div className="aspect-[4/5] w-[44%] -rotate-3 overflow-hidden rounded-[22px] border-[6px] border-white"

@@ -1,48 +1,23 @@
 "use client";
 import { createContext, useContext, useEffect, useState } from "react";
 import { api } from "@/lib/api";
-import { prefs } from "@/lib/prefs";
-import { SETTINGS, type Currency } from "@/lib/settings";
+import { SETTINGS, type Tier } from "@/lib/settings";
 
-interface Value { currency: Currency; setCurrency: (c: Currency) => void; price: string; testMode: boolean }
-const Ctx = createContext<Value>({ currency: "INR", setCurrency: () => {}, price: SETTINGS.prices.INR, testMode: true });
-export const useCurrency = () => useContext(Ctx);
+interface Value { labels: Record<Tier, string>; testMode: boolean; provider: string }
+const Ctx = createContext<Value>({ labels: SETTINGS.prices, testMode: false, provider: "" });
+export const usePricing = () => useContext(Ctx);
 
-export function CurrencyProvider({ children }: { children: React.ReactNode }) {
-  const [currency, setC] = useState<Currency>("INR");
-  const [labels, setLabels] = useState(SETTINGS.prices);
-  const [testMode, setTestMode] = useState(true);
+/** Prices come from the API so they're only set in one place. India only, INR. */
+export function PricingProvider({ children }: { children: React.ReactNode }) {
+  const [v, setV] = useState<Value>({ labels: SETTINGS.prices, testMode: false, provider: "" });
   useEffect(() => {
-    const saved = prefs.currency();
-    if (saved) setC(saved);
-    else {
-      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone ?? "";
-      if (!/Kolkata|Calcutta/.test(tz)) setC("USD");
-    }
     api.pricing()
-      .then((p) => {
-        setLabels({ INR: p.prices.INR.label, USD: p.prices.USD.label });
-        setTestMode(p.testMode);
-        if (!saved) setC(p.suggested);
-      })
+      .then((p) => setV({ labels: { name: p.tiers.name.label, photo: p.tiers.photo.label }, testMode: p.testMode, provider: p.provider }))
       .catch(() => {});
   }, []);
-  const setCurrency = (c: Currency) => { setC(c); prefs.setCurrency(c); };
-  return <Ctx.Provider value={{ currency, setCurrency, price: labels[currency], testMode }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={v}>{children}</Ctx.Provider>;
 }
 
-export function CurrencySwitch() {
-  const { currency, setCurrency } = useCurrency();
-  return (
-    <div className="inline-flex rounded-full bg-white p-1 ring-1 ring-d/15" role="group" aria-label="Currency">
-      {(["INR", "USD"] as const).map((c) => (
-        <button key={c} type="button" aria-pressed={currency === c} onClick={() => setCurrency(c)}
-          className={`min-h-9 rounded-full px-3 text-sm font-bold ${currency === c ? "bg-p text-white" : "text-d"}`}>{c}</button>
-      ))}
-    </div>
-  );
-}
-
-export function Price({ className = "" }: { className?: string }) {
-  return <span className={className}>{useCurrency().price}</span>;
+export function Price({ tier = "name", className = "" }: { tier?: Tier; className?: string }) {
+  return <span className={className}>{usePricing().labels[tier]}</span>;
 }

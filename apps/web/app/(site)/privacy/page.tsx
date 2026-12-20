@@ -8,11 +8,11 @@ export default function Page() {
       <ul>
         <li>Your email address, when you download a free card. We use it to send you a copy of the card.</li>
         <li>Whether you agreed to festival emails, and when. We only send those if you ticked the box.</li>
-        <li>For paid cards: the names and message you typed, your email or WhatsApp number, and payment status. Card payments are handled by our payment provider; we never see your card or UPI details.</li>
+        <li>For paid cards: the names and message you typed, your email, the photo if you added one, and payment status. Payments are handled by Razorpay; we never see your card or UPI details.</li>
         <li>Basic, anonymous usage counts (which cards are viewed and downloaded).</li>
       </ul>
       <h2>Photos</h2>
-      <p>Face photos are placed on the card inside your browser. They are not uploaded to our servers. Only add photos of people who are happy for you to use them.</p>
+      <p>If you add a photo to a paid card, it is stored on our server with that card so it shows when the person you send it to opens your private link. It is not shown anywhere else or used for anything else. Email us and we delete it. Only add photos of people who are happy for you to use them.</p>
       <h2>Your choices</h2>
       <ul>
         <li>Every festival email has an unsubscribe link.</li>

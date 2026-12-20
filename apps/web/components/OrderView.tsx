@@ -1,68 +1,72 @@
 "use client";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api, type PublicOrder } from "@/lib/api";
-import { getCard } from "@/lib/cards/catalog";
-import type { FaceImage } from "@/lib/cards/types";
-import { photoFromDataUrl } from "@/lib/image";
-import { prefs } from "@/lib/prefs";
-import CardCanvas from "./CardCanvas";
+import { getCard } from "@/lib/catalog";
+import CardFrame from "./CardFrame";
 import ShareSheet from "./ShareSheet";
+import { useToast } from "./Toast";
 
 export default function OrderView({ id }: { id: string }) {
+  const toast = useToast();
+  const fresh = useSearchParams().get("new");
   const [order, setOrder] = useState<PublicOrder | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [face, setFace] = useState<{ img: FaceImage; zoom: number; px: number; py: number } | null>(null);
   const [open, setOpen] = useState(false);
+  const [origin, setOrigin] = useState("");
 
   useEffect(() => {
-    api.getOrder(id).then(setOrder).catch((e) => setError(e.message));
-    const saved = prefs.face(id);
-    if (saved) {
-      try {
-        const { src, zoom, px, py } = JSON.parse(saved);
-        photoFromDataUrl(src).then((img) => setFace({ img, zoom, px, py })).catch(() => {});
-      } catch { /* ignore */ }
-    }
+    setOrigin(location.origin);
+    let tries = 0;
+    let timer: ReturnType<typeof setTimeout>;
+    const load = () =>
+      api.getOrder(id).then((o) => {
+        setOrder(o);
+        // A payment can take a few seconds to confirm through the webhook.
+        if (o.status === "pending" && tries++ < 10) timer = setTimeout(load, 3000);
+      }).catch(() => setError("We couldn't find this order. Check the link in your email."));
+    load();
+    return () => clearTimeout(timer);
   }, [id]);
 
-  if (error) return <Msg title="We couldn't find that order" body="Check the link in your email or WhatsApp, or contact us." />;
-  if (!order) return <Msg title="Loading your card…" body="" />;
-  if (order.status !== "paid") return <Msg title="This order isn't paid yet" body="If you were charged, contact us with this link." />;
+  if (error) return <section className="wrap py-16 text-center"><p className="panel mx-auto max-w-md p-8">{error}</p></section>;
+  if (!order) return <section className="wrap py-16 text-center text-muted">Loading your card…</section>;
   const card = getCard(order.cardId);
-  if (!card) return <Msg title="This card is no longer available" body="Contact us and we'll sort it out." />;
-
-  const p = order.personalization;
-  const options = { to: p.to, from: p.from, message: p.message, face: face?.img ?? null, zoom: face?.zoom, px: face?.px, py: face?.py };
+  if (order.status !== "paid") {
+    return (
+      <section className="wrap py-16 text-center">
+        <div className="panel mx-auto max-w-md p-8">
+          <h1 className="text-3xl">Waiting for payment</h1>
+          <p className="mt-3 text-muted">We haven&apos;t received the payment for this card yet. If money left your account, this page updates by itself in a minute. Still stuck? Contact us with this code: <b>{order.id}</b></p>
+          <Link href={`/make/${order.cardId}`} className="btn-primary mt-6">Try again</Link>
+        </div>
+      </section>
+    );
+  }
+  const link = `${origin}/w/${order.id}`;
   return (
-    <section className="wrap py-10">
-      <div className="grid gap-8 md:grid-cols-2 md:items-center">
-        <div className="mx-auto w-full max-w-[440px] overflow-hidden rounded-3xl ring-4 ring-a shadow-[0_14px_0_rgba(0,0,0,.12)]">
-          <CardCanvas card={card} options={options} label={`Your personalized ${card.name} card`} />
+    <section className="wrap py-8">
+      <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-center">
+        <div className="mx-auto w-full max-w-[340px]">
+          <CardFrame src={`/play/${order.cardId}.html?p=${encodeURIComponent(order.id)}&mute`} title="Your personalised card" />
         </div>
         <div>
-          <h1 className="text-5xl sm:text-6xl">Your card is ready</h1>
-          <p className="mt-3 text-lg text-muted">We&apos;ve also sent this page&apos;s link to you, so you can come back to it.</p>
-          {p.hasFace && !face && (
-            <p className="mt-3 rounded-xl bg-pine/10 p-3 text-sm text-pine">Your face photo is only on the device you made the card on. Open this link there to download it with the photo.</p>
-          )}
-          <div className="mt-8 grid max-w-sm gap-3">
-            <button className="btn-primary" onClick={() => setOpen(true)}>Send or download</button>
-            <Link href="/make" className="btn-ghost">Make another</Link>
+          <p className="kicker">{fresh ? "Paid. Thank you!" : "Your card"}</p>
+          <h1 className="text-5xl">{order.personalization.to ? `Ready for ${order.personalization.to}` : "Your card is ready"}</h1>
+          <p className="mt-3 text-lg text-muted">{card?.name}. Send them this private link. It opens the card with their name{order.hasPhoto ? ", your message and your photo" : " and your message"}.</p>
+          <div className="mt-5 flex items-center gap-2 rounded-2xl bg-white p-2 pl-4 ring-1 ring-d/10">
+            <code className="min-w-0 flex-1 truncate text-sm">{link}</code>
+            <button className="btn-ghost min-h-10 px-4 text-sm" onClick={() => navigator.clipboard.writeText(link).then(() => toast("Link copied"))}>Copy</button>
           </div>
-          <p className="mt-6 text-sm text-muted">Order {order.id}</p>
+          <div className="mt-4 grid max-w-sm gap-3">
+            <button className="btn-wa" onClick={() => setOpen(true)}>Send on WhatsApp</button>
+            <Link href="/cards" className="btn-ghost">Make another card</Link>
+          </div>
+          <p className="mt-4 text-sm text-muted">Bookmark this page to find the link later. Order code: {order.id}</p>
         </div>
       </div>
-      <ShareSheet open={open} onClose={() => setOpen(false)} card={card} options={options} paid shareId={order.shareId} />
-    </section>
-  );
-}
-
-function Msg({ title, body }: { title: string; body: string }) {
-  return (
-    <section className="wrap py-20 text-center">
-      <h1 className="text-3xl">{title}</h1>
-      {body && <p className="mt-3 text-muted">{body}</p>}
+      <ShareSheet open={open} onClose={() => setOpen(false)} cardId={order.cardId} orderId={order.id} to={order.personalization.to} />
     </section>
   );
 }

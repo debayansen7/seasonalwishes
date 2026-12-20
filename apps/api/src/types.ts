@@ -1,12 +1,9 @@
-import type { Currency } from "./config.js";
+import type { Tier } from "./config.js";
 
 export interface Personalization {
   to: string;
   from: string;
   message: string;
-  music: string;
-  /** True when the buyer added a face photo. The photo itself stays in their browser. */
-  hasFace: boolean;
 }
 
 export interface Signup {
@@ -20,27 +17,24 @@ export interface Signup {
   updatedAt: string;
 }
 
-export interface Share {
-  id: string;
-  cardId: string;
-  personalization: Personalization | null;
-  orderId: string | null;
-  createdAt: string;
-}
-
 export type OrderStatus = "pending" | "paid" | "failed";
 
 export interface Order {
   id: string;
   cardId: string;
-  currency: Currency;
+  tier: Tier;
+  currency: "INR";
   amount: number;
-  contact: string;
+  email: string;
   personalization: Personalization;
+  /** File name in DATA_DIR/photos, for photo orders. */
+  photo: string | null;
   status: OrderStatus;
   provider: string;
+  /** Provider's order id (Razorpay order_...). */
   providerRef: string | null;
-  shareId: string | null;
+  /** Provider's payment id (Razorpay pay_...). */
+  paymentId: string | null;
   createdAt: string;
   paidAt: string | null;
 }

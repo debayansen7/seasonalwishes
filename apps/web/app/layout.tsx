@@ -1,18 +1,21 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { cardDisplay, display, hi, sans, script } from "./fonts";
-import { CurrencyProvider } from "@/components/Currency";
+import Script from "next/script";
+import { PricingProvider } from "@/components/Currency";
 import { SeasonProvider } from "@/components/Season";
 import { ToastProvider } from "@/components/Toast";
 import { seasonBootScript, seasonForDate, seasonVars } from "@/lib/seasons";
 
 export const metadata: Metadata = {
   title: { default: "SeasonalWishes: free animated cards for every festival", template: "%s | SeasonalWishes" },
-  description: "Send a free animated greeting card in under a minute. Add their name, your message or your face for a small fee.",
+  description: "Free interactive greeting cards that open like a gift. Send free on WhatsApp, or add their name and your photo from ₹99.",
   metadataBase: new URL(process.env.SITE_URL ?? "http://localhost:3000"),
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
+
+const GA = process.env.NEXT_PUBLIC_GA_ID;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const initial = seasonForDate();
@@ -24,10 +27,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="flex min-h-dvh flex-col">
         <SeasonProvider initial={initial}>
-          <CurrencyProvider>
+          <PricingProvider>
             <ToastProvider>{children}</ToastProvider>
-          </CurrencyProvider>
+          </PricingProvider>
         </SeasonProvider>
+        {GA && (
+          <>
+            <Script src={`https://www.googletagmanager.com/gtag/js?id=${GA}`} strategy="afterInteractive" />
+            <Script id="ga" strategy="afterInteractive">{`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}window.gtag=gtag;gtag('js',new Date());gtag('config',${JSON.stringify(GA)});`}</Script>
+          </>
+        )}
       </body>
     </html>
   );

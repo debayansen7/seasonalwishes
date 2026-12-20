@@ -1,70 +1,65 @@
 # SeasonalWishes
 
-Website for free animated Christmas and New Year cards, with paid personalization (names, message, face photo).
-Beta. Payments are **mock** and emails are **logged to the console** until real providers are chosen.
-
-Design docs: `../WEBSITE-DESIGN.md` and `../WIREFRAMES.png` (in the `01 Website` folder).
+Interactive Christmas and New Year cards. Free to send; **₹99** to add their name and your message, **₹199** with a photo too.
+India only (INR), payments through Razorpay.
 
 ## Stack
 
 | Part | Tech | Folder |
 |---|---|---|
-| Website | Next.js 16 (React 19, App Router), TypeScript, Tailwind CSS 4 | `apps/web` |
+| Website | Next.js 16 (React 19), TypeScript, Tailwind CSS 4 | `apps/web` |
 | API | Node.js, Express 5, TypeScript, zod | `apps/api` |
-
-The browser only talks to `/api/...` on the website; Next.js forwards those calls to the Express server (`apps/web/next.config.ts`).
+| Cards | 10 self-contained HTML cards, each with its own reveal | `apps/web/public/play` |
+| Production server | One Node process: Express serves `/api`, Next.js serves the rest | `server.ts` |
 
 ## Run it on your computer
 
-Needs Node.js 20.9 or newer.
+Needs Node.js 20.12 or newer.
 
 ```bash
 npm install
+copy .env.example .env.local     # then fill in what you have (Windows: copy, Mac/Linux: cp)
 npm run dev
 ```
 
-- Website: http://localhost:3000
-- API: http://localhost:4000/api/health
+Website http://localhost:3000, API http://localhost:4000/api/health.
+With no Razorpay keys, checkout is a fake test checkout (no money moves).
 
-Production build: `npm run build` then `npm start`.
+Production on your PC: `npm run build` then `npm start` (one process on port 3000, or `PORT`).
 
-## What works now
+## How it works
 
-- Home, Free cards (filters by occasion and style), card pages, Personalize, Checkout, Your card, shared card link (`/c/<id>`), FAQ, Privacy, Terms, Refunds, Contact.
-- 8 placeholder animated cards drawn on canvas, with tap-to-open envelope and tap sparkles.
-- Exports: PNG **1080 × 1350** (Instagram post) and **9:16 video 1080 × 1920**, 6 seconds, MP4 where the browser supports it, otherwise WebM (Reels, Stories, WhatsApp Status).
-- Free cards: watermark. WhatsApp link and copy link are free; image and video downloads ask for an email once per device, with an unticked marketing-consent box.
-- Personalize: To, From, message (with ready-made English and Hinglish chips), face photo with drag and pinch crop. The photo never leaves the browser.
-- Checkout: mock provider, including a "simulate failed payment" button in test mode.
+- **Free cards**: `/play/<card>.html` is the card itself. Anyone can send that link free. Free cards say "for you".
+- **Download image**: asks for an email once per device (`/api/signups`), then downloads `public/play/download/<card>.png` (1080 x 1920).
+- **Personalise** (`/make/<card>`): name, message and (₹199, photo cards only) a photo. The real card previews live on the page.
+- **Checkout**: the server creates a Razorpay order for the fixed price, the browser opens Razorpay Checkout, the server checks the
+  signature and asks Razorpay for the payment's amount and status before marking the order paid. The webhook marks it paid too, in case the browser closes.
+- **Private link** `/w/<order>`: shows the card with their name, message and photo. Names can't be added by editing the URL: the card only
+  shows personal details it gets from `/api/p/<order>`, which answers for paid orders only.
+- **Photos** are saved in `DATA_DIR/photos` and only served for paid orders.
+- **Data**: orders and email sign-ups are JSON files in `DATA_DIR` (default `~/seasonalwishes-data` in production). Back this folder up.
+- **Analytics**: set `NEXT_PUBLIC_GA_ID`. Site events: `card_share`, `begin_checkout`, `purchase`. Card events: see `public/play/analytics.js`.
 
 ## Where to change things
 
 | What | File |
 |---|---|
-| Prices | `apps/api/src/config.ts` (`PRICES`) |
-| Email gate: downloads only, or everything | `apps/web/lib/settings.ts` (`emailGate`) |
+| Prices | `apps/api/src/config.ts` (`TIERS`), fallback labels in `apps/web/lib/settings.ts` |
+| Card list, names, which have a photo slot | `apps/web/lib/catalog.ts` and `apps/api/src/cards.ts` |
+| Card files, thumbnails, download images | `apps/web/public/play/`, `play/thumbs/`, `play/download/` |
 | Contact email, Instagram link | `apps/web/lib/settings.ts` |
-| Colours and fonts (v2: Paper and ink theme; v1 branch has Winter night) | `apps/web/app/globals.css`, `apps/web/app/fonts.ts` |
-| Add or replace cards | `apps/web/lib/cards/catalog.ts` (one entry per card) |
-| Page copy | `apps/web/app/(site)/...` |
+| Colours, fonts, seasons | `apps/web/app/globals.css`, `apps/web/app/fonts.ts`, `apps/web/lib/seasons.ts` |
 
-## Plugging in real services (not done yet: decisions pending)
+## Deploy (Hostinger Node.js app, or any Node host)
 
-All three are behind interfaces, so the pages don't change.
-
-1. **Payments** (Razorpay for India; international provider undecided)
-   - Server: implement `PaymentProvider` in `apps/api/src/providers/payment.ts` (create order, verify signature) and the `/api/payments/webhook` route.
-   - Browser: add a branch in `apps/web/lib/payments.ts` that opens the provider's checkout.
-   - Set `PAYMENT_PROVIDER=razorpay` and the keys in `apps/api/.env`.
-2. **Email** (Brevo or MailerLite recommended): implement `EmailProvider` in `apps/api/src/providers/email.ts`, set `EMAIL_PROVIDER`.
-3. **Photo storage** (only if share links should show the face): implement `PhotoStorage` in `apps/api/src/providers/photos.ts`.
-
-Data is saved as JSON files in `apps/api/data/` for beta. Replace `JsonStore` with a real database before launch.
+1. Hostinger hPanel > Websites > Add website > Node.js app, connect this GitHub repo and branch.
+2. Build command `npm run build`, start command `npm start`, Node 20 or 22.
+3. Environment variables: everything in `.env.example`. Use `SITE_URL=https://your-domain`.
+4. Razorpay > Webhooks: `https://your-domain/api/payments/webhook`, events `payment.captured` and `order.paid`, same secret as `RAZORPAY_WEBHOOK_SECRET`.
+5. Test with `rzp_test_` keys first, then switch to live keys.
 
 ## Known gaps
 
-- Card designs are placeholders (marked `placeholder: true`).
-- No music yet (needs licensed audio files).
-- Video export records in real time (6 s) and is less reliable on iPhone Safari; the image always works.
-- The paywall is client-side: the watermark could be removed by a technical user. Fine for beta at this price.
-- Legal pages are drafts; get them reviewed before taking real payments.
+- Emails are only logged (no email provider yet). Razorpay emails the payment receipt; the buyer's link is on the order page.
+- No 9:16 video export yet; the download is a still image.
+- Legal pages are drafts; get them reviewed.

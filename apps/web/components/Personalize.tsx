@@ -1,202 +1,200 @@
 "use client";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError } from "@/lib/api";
-import { CARDS, getCard } from "@/lib/cards/catalog";
-import type { FaceImage } from "@/lib/cards/types";
-import { loadPhoto, toDataUrl } from "@/lib/image";
-import { openCheckout } from "@/lib/payments";
+import { CARDS, getCard, playUrl, thumbUrl } from "@/lib/catalog";
+import { CheckoutClosed, openCheckout } from "@/lib/payments";
+import { shrinkPhoto } from "@/lib/photo";
 import { prefs } from "@/lib/prefs";
-import CardCanvas from "./CardCanvas";
-import { CurrencySwitch, useCurrency } from "./Currency";
-import FaceCropper, { type Crop } from "./FaceCropper";
-import Sheet from "./Sheet";
-import { useToast } from "./Toast";
+import type { Tier } from "@/lib/settings";
+import { track } from "@/lib/track";
+import CardFrame from "./CardFrame";
+import { usePricing } from "./Currency";
 
-const MESSAGES = {
-  christmas: ["Merry Christmas and lots of love", "Wishing you a cosy Christmas full of laughter", "Christmas ki dher saari shubhkamnayein"],
-  newyear: ["Here's to a brilliant 2027", "Naya saal, nayi khushiyan", "New year, same old love"],
+const IDEAS = {
+  christmas: ["Merry Christmas, lots of love!", "Wishing you the cosiest Christmas ever", "Christmas ki dher saari shubhkamnayein"],
+  newyear: ["Here's to a brilliant 2027!", "Naya saal, nayi khushiyan", "New year, same old love"],
 };
 
 export default function Personalize({ initialId }: { initialId: string }) {
   const router = useRouter();
-  const toast = useToast();
-  const { currency, price, testMode } = useCurrency();
+  const search = useSearchParams();
+  const { labels, testMode, provider } = usePricing();
   const [cardId, setCardId] = useState(initialId);
   const card = getCard(cardId)!;
+  const [tier, setTier] = useState<Tier>(search.get("photo") && card.photo ? "photo" : "name");
   const [to, setTo] = useState("");
   const [from, setFrom] = useState("");
   const [message, setMessage] = useState("");
-  const [face, setFace] = useState<FaceImage | null>(null);
-  const [crop, setCrop] = useState<Crop>({ zoom: 1.2, px: 0, py: 0 });
-  const [cropOpen, setCropOpen] = useState(false);
-  const [checkoutOpen, setCheckoutOpen] = useState(false);
-  const [seal, setSeal] = useState(0);
-  const [sealed, setSealed] = useState(false);
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [email, setEmail] = useState("");
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [frameKey, setFrameKey] = useState(0);
+  const frame = useRef<HTMLIFrameElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  // Keep the URL in step with the chosen card without a reload.
-  useEffect(() => { window.history.replaceState(null, "", `/make/${cardId}`); }, [cardId]);
+  const effTier: Tier = card.photo ? tier : "name";
+  useEffect(() => { setEmail(prefs.email() ?? ""); }, []);
+  useEffect(() => { window.history.replaceState(null, "", `/make/${cardId}${effTier === "photo" ? "?photo=1" : ""}`); }, [cardId, effTier]);
 
-  const options = useMemo(() => ({ to, from, message, face, ...crop }), [to, from, message, face, crop]);
-  const filled = !!(to || from || message || face);
+  const send = useCallback((reveal: boolean) => {
+    frame.current?.contentWindow?.postMessage(
+      { sw: "preview", to: to.trim(), from: from.trim(), msg: message.trim(), photo: effTier === "photo" ? photo ?? "" : "", reveal },
+      location.origin,
+    );
+  }, [to, from, message, photo, effTier]);
+
+  // Push every edit into the real card.
+  useEffect(() => { send(true); }, [send]);
+  useEffect(() => {
+    const onMsg = (e: MessageEvent) => { if (e.origin === location.origin && e.data?.sw === "ready" && e.source === frame.current?.contentWindow) send(frameKey === 0); };
+    addEventListener("message", onMsg);
+    return () => removeEventListener("message", onMsg);
+  }, [send, frameKey]);
 
   async function pickPhoto(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0];
     e.target.value = "";
     if (!f) return;
+    try { setPhoto(await shrinkPhoto(f)); setError(null); } catch (err) { setError((err as Error).message); }
+  }
+
+  const ready = !!(to.trim() || from.trim()) && (effTier === "name" || !!photo);
+
+  async function pay(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    if (!to.trim() && !from.trim()) return setError("Add their name (or yours) first.");
+    if (effTier === "photo" && !photo) return setError("Add a photo, or switch to the name-only option.");
+    const em = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) return setError("Enter your email so we can send your receipt and card link.");
+    prefs.setEmail(em);
+    track("begin_checkout", { card_id: cardId, tier: effTier, value: effTier === "photo" ? 199 : 99, currency: "INR" });
+    setBusy("Starting secure checkout…");
     try {
-      setFace(await loadPhoto(f));
-      setCrop({ zoom: 1.2, px: 0, py: 0 });
-      setCropOpen(true);
-    } catch (err) { toast((err as Error).message); }
+      const { order, checkout } = await api.createOrder({
+        cardId, tier: effTier, email: em,
+        personalization: { to: to.trim(), from: from.trim(), message: message.trim() },
+        photo: effTier === "photo" ? photo ?? undefined : undefined,
+      });
+      setBusy("Waiting for payment…");
+      const payload = await openCheckout(checkout, { description: `${card.name} for ${to.trim() || "you"}`, email: em });
+      setBusy("Confirming payment…");
+      const paid = await api.verifyOrder(order.id, payload);
+      prefs.addOrder(paid.id);
+      track("purchase", { card_id: cardId, tier: effTier, value: paid.amount / 100, currency: "INR", transaction_id: paid.id });
+      router.push(`/order/${paid.id}?new=1`);
+    } catch (err) {
+      if (err instanceof CheckoutClosed) setError(err.message);
+      else if (err instanceof ApiError && err.status === 402) setError(`Payment didn't go through: ${err.message}. Nothing was charged. Try again.`);
+      else setError((err as Error).message);
+      setBusy(null);
+    }
   }
 
   return (
     <section className="wrap py-6 sm:py-10">
       <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-start">
         <div className="md:sticky md:top-24">
-          <div className="mx-auto w-full max-w-[300px] overflow-hidden rounded-3xl ring-4 ring-white shadow-[0_14px_0_rgba(0,0,0,.12)] sm:max-w-[420px]">
-            <CardCanvas card={card} options={options} sealed={sealed} resealKey={seal} label="Live preview of your card. Tap for sparkles." />
+          <div className="mx-auto w-full max-w-[280px] sm:max-w-[360px]">
+            <CardFrame key={`${cardId}-${frameKey}`} ref={frame} src={playUrl(cardId, "mute")} title="Live preview of your card" />
           </div>
           <p className="mt-3 text-center text-sm text-muted">
             Live preview.{" "}
-            <button className="underline" onClick={() => { setSealed(true); setSeal((s) => s + 1); }}>Preview how they open it</button>
+            <button type="button" className="font-bold underline" onClick={() => setFrameKey((k) => k + 1)}>See how they open it</button>
           </p>
         </div>
 
-        <form className="grid min-w-0 gap-5 pb-36 md:pb-0" onSubmit={(e) => { e.preventDefault(); if (filled) setCheckoutOpen(true); }}>
-          <h1 className="text-4xl sm:text-5xl">Personalize your card</h1>
+        <form className="grid min-w-0 gap-5" onSubmit={pay} noValidate>
+          <h1 className="text-4xl sm:text-5xl">Personalise your card</h1>
 
           <fieldset className="min-w-0">
             <legend className="mb-2 text-sm font-bold">Card</legend>
             <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-2">
               {CARDS.map((c) => (
-                <button type="button" key={c.id} onClick={() => setCardId(c.id)} aria-pressed={c.id === cardId} aria-label={c.name}
-                  className={`w-16 shrink-0 overflow-hidden rounded-lg ring-2 ${c.id === cardId ? "ring-pine" : "ring-transparent"}`}>
-                  <CardCanvas card={c} resolution={128} interactive={false} label="" />
+                <button type="button" key={c.id} onClick={() => { setCardId(c.id); setFrameKey(0); }} aria-pressed={c.id === cardId} aria-label={c.name} title={c.name}
+                  className={`w-14 shrink-0 overflow-hidden rounded-lg ring-3 ${c.id === cardId ? "ring-p" : "ring-transparent"}`}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={thumbUrl(c.id)} alt="" className="aspect-[9/16] w-full object-cover" />
                 </button>
               ))}
             </div>
+            <p className="text-sm text-muted">{card.name} · {card.reveal}</p>
           </fieldset>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <fieldset className="grid gap-2">
+            <legend className="mb-2 text-sm font-bold">What to add</legend>
+            {(["name", "photo"] as const).map((t) => {
+              const off = t === "photo" && !card.photo;
+              return (
+                <label key={t} className={`flex cursor-pointer items-center justify-between gap-3 rounded-2xl bg-white p-4 ring-2 ${effTier === t ? "ring-p" : "ring-d/10"} ${off ? "cursor-not-allowed opacity-50" : ""}`}>
+                  <span className="flex items-center gap-3">
+                    <input type="radio" name="tier" className="size-5 accent-p" checked={effTier === t} disabled={off} onChange={() => setTier(t)} />
+                    <span>
+                      <b>{t === "name" ? "Name and message" : "Name, message and photo"}</b>
+                      {off && <span className="block text-xs">This card has no photo spot. Photo cards: Starring You, Warm Paws, Together into 2027, Naya Saal Mubarak.</span>}
+                    </span>
+                  </span>
+                  <b className="font-display text-xl">{labels[t]}</b>
+                </label>
+              );
+            })}
+          </fieldset>
+
+          <div className="grid grid-cols-2 gap-3">
             <div>
-              <label htmlFor="to" className="mb-1.5 block text-sm font-bold">To</label>
-              <input id="to" className="field" maxLength={24} placeholder="Priya" value={to} onChange={(e) => setTo(e.target.value)} />
+              <label htmlFor="to" className="mb-1.5 block text-sm font-bold">Their name</label>
+              <input id="to" className="field" maxLength={24} value={to} onChange={(e) => setTo(e.target.value)} placeholder="Priya" autoComplete="off" />
             </div>
             <div>
               <label htmlFor="from" className="mb-1.5 block text-sm font-bold">From</label>
-              <input id="from" className="field" maxLength={24} placeholder="Rahul & family" value={from} onChange={(e) => setFrom(e.target.value)} />
+              <input id="from" className="field" maxLength={24} value={from} onChange={(e) => setFrom(e.target.value)} placeholder="Rahul & family" autoComplete="off" />
             </div>
           </div>
 
           <div>
-            <label htmlFor="msg" className="mb-1.5 block text-sm font-bold">Message</label>
+            <label htmlFor="msg" className="mb-1.5 block text-sm font-bold">Message <span className="font-normal text-muted">(optional)</span></label>
             <div className="mb-2 flex flex-wrap gap-2">
-              {MESSAGES[card.occasion].map((m) => (
-                <button type="button" key={m} className={`chip ${message === m ? "chip-on" : ""}`} onClick={() => setMessage(m)}>{m}</button>
-              ))}
+              {IDEAS[card.occasion].map((m) => <button type="button" key={m} className="chip" onClick={() => setMessage(m)}>{m}</button>)}
             </div>
-            <textarea id="msg" className="field min-h-24" maxLength={90} placeholder={card.defaultMessage} value={message} onChange={(e) => setMessage(e.target.value)} />
-            <p className="mt-1 text-right text-xs text-muted">{message.length}/90</p>
+            <textarea id="msg" className="field min-h-24" maxLength={140} value={message} onChange={(e) => setMessage(e.target.value)} placeholder={card.message} />
+            <p className="mt-1 text-right text-xs text-muted">{message.length}/140</p>
           </div>
 
-          {card.face && (
+          {effTier === "photo" && (
             <div>
-              <span className="mb-1.5 block text-sm font-bold">Face photo</span>
-              <input ref={fileRef} type="file" accept="image/*" className="sr-only" onChange={pickPhoto} aria-label="Choose a face photo" />
-              {face ? (
-                <div className="flex flex-wrap gap-3">
-                  <button type="button" className="btn-ghost" onClick={() => setCropOpen(true)}>Adjust photo</button>
-                  <button type="button" className="btn-ghost" onClick={() => fileRef.current?.click()}>Change</button>
-                  <button type="button" className="btn text-muted hover:text-ink" onClick={() => setFace(null)}>Remove</button>
-                </div>
-              ) : (
-                <button type="button" className="btn-ghost w-full" onClick={() => fileRef.current?.click()}>Add a face</button>
-              )}
-              <p className="mt-2 text-sm text-muted">Your photo stays on your device. Only use photos you have permission to use.</p>
+              <span className="mb-1.5 block text-sm font-bold">Photo</span>
+              <input ref={fileRef} type="file" accept="image/*" className="sr-only" onChange={pickPhoto} />
+              <div className="flex items-center gap-3">
+                {photo && /* eslint-disable-next-line @next/next/no-img-element */ <img src={photo} alt="Your photo" className="size-16 rounded-xl object-cover" />}
+                <button type="button" className="btn-ghost" onClick={() => fileRef.current?.click()}>{photo ? "Change photo" : "Add a photo"}</button>
+                {photo && <button type="button" className="text-sm underline" onClick={() => setPhoto(null)}>Remove</button>}
+              </div>
+              <p className="mt-1.5 text-sm text-muted">Only use photos you have permission to use. Your photo is stored with your card so it shows for them, and you can ask us to delete it anytime.</p>
             </div>
           )}
 
-          {/* Price box: sticky bar on phones, panel on desktop */}
-          <div className="fixed inset-x-0 bottom-0 z-30 border-t border-black/10 bg-surface/95 p-4 backdrop-blur md:static md:rounded-2xl md:border-0 md:ring-1 md:ring-black/10">
-            <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3">
-              <div className="mr-auto flex items-center gap-3">
-                <b className="font-display text-3xl">{price}</b>
-                <CurrencySwitch />
-              </div>
-              <button className="btn-primary grow sm:grow-0" disabled={!filled}>
-                {filled ? `Pay ${price} and get your card` : "Add a name to personalize"}
-              </button>
-              <p className="w-full text-xs text-muted">Image + 9:16 video + share link. No watermark.{testMode ? " Test mode: no money is taken." : ""}</p>
-            </div>
+          <div>
+            <label htmlFor="email" className="mb-1.5 block text-sm font-bold">Your email</label>
+            <input id="email" type="email" inputMode="email" autoComplete="email" className="field" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
+            <p className="mt-1 text-xs text-muted">For your receipt and card link. No spam.</p>
           </div>
+
+          {provider === "mock" && <p className="rounded-xl bg-p/10 p-3 text-sm font-semibold text-p">Test checkout on this computer: no money is taken. Live payments start once Razorpay keys are added.</p>}
+          {provider === "razorpay" && testMode && <p className="rounded-xl bg-p/10 p-3 text-sm font-semibold text-p">Razorpay test mode: use a test card or UPI success@razorpay. No money is taken.</p>}
+          {error && <p className="text-sm font-semibold text-[#e11d48]" role="alert">{error}</p>}
+
+          <div className="sticky bottom-3 z-10 rounded-2xl bg-white/95 p-3 shadow-[0_10px_30px_rgba(0,0,0,.15)] backdrop-blur md:static md:bg-transparent md:p-0 md:shadow-none">
+            <button className="btn-primary w-full" disabled={!!busy || !ready}>
+              {busy ?? `Pay ${labels[effTier]} and get the link`}
+            </button>
+            <p className="mt-2 text-center text-xs text-muted">UPI, cards and netbanking via Razorpay. <Link href="/refunds" className="underline">Refunds</Link></p>
+          </div>
+          <p className="text-sm text-muted">Just want to send it plain? <Link href={`/cards/${cardId}`} className="font-bold underline">It&apos;s free.</Link></p>
         </form>
       </div>
-
-      <Sheet open={cropOpen} onClose={() => setCropOpen(false)} title="Place your face">
-        {face && <FaceCropper face={face} crop={crop} onChange={setCrop} />}
-        <button className="btn-primary mt-4 w-full" onClick={() => setCropOpen(false)}>Use this</button>
-      </Sheet>
-
-      <CheckoutSheet
-        open={checkoutOpen}
-        onClose={() => setCheckoutOpen(false)}
-        cardName={card.name}
-        price={price}
-        testMode={testMode}
-        onPay={async (contact, fail) => {
-          const { order, checkout } = await api.createOrder({
-            cardId, currency, contact,
-            personalization: { to: to.trim(), from: from.trim(), message: message.trim(), music: "off", hasFace: !!face },
-          });
-          const payload = await openCheckout(checkout, { simulateFailure: fail });
-          await api.verifyOrder(order.id, payload);
-          if (face) prefs.setFace(order.id, JSON.stringify({ src: toDataUrl(face), ...crop }));
-          router.push(`/order/${order.id}`);
-        }}
-      />
-      <p className="mt-6 text-sm text-muted">Just want to send it plain? <Link href={`/cards/${cardId}`} className="underline">It&apos;s free</Link>.</p>
     </section>
-  );
-}
-
-function CheckoutSheet({ open, onClose, cardName, price, testMode, onPay }: {
-  open: boolean; onClose: () => void; cardName: string; price: string; testMode: boolean;
-  onPay: (contact: string, simulateFailure: boolean) => Promise<void>;
-}) {
-  const [contact, setContact] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => { if (open) setContact((c) => c || prefs.email() || ""); }, [open]);
-
-  async function pay(fail = false) {
-    const v = contact.trim();
-    const ok = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) || /^\+?[0-9 ]{10,15}$/.test(v);
-    if (!ok) { setError("Enter an email or a WhatsApp number with country code."); return; }
-    setBusy(true); setError(null);
-    try {
-      await onPay(v, fail);
-    } catch (e) {
-      setError(e instanceof ApiError && e.status === 402
-        ? "Payment didn't go through. Nothing was charged. Your card is saved, try again."
-        : (e as Error).message);
-      setBusy(false);
-    }
-  }
-
-  return (
-    <Sheet open={open} onClose={onClose} title="Checkout">
-      <div className="flex justify-between border-b border-black/10 pb-3"><span>{cardName}, personalized</span><b>{price}</b></div>
-      {testMode && <p className="mt-4 rounded-xl bg-pine/10 p-3 text-sm text-pine">Test mode. This is a pretend checkout for beta testing: no payment is taken.</p>}
-      <label htmlFor="contact" className="mb-1.5 mt-4 block text-sm font-bold">Send my card link to</label>
-      <input id="contact" className="field" placeholder="Email or WhatsApp number" value={contact} onChange={(e) => setContact(e.target.value)} autoComplete="email" />
-      {error && <p className="mt-2 text-sm text-[#e11d48] font-semibold" role="alert">{error}</p>}
-      <button className="btn-primary mt-5 w-full" disabled={busy} onClick={() => pay()}>{busy ? "Processing…" : `Pay ${price}`}</button>
-      {testMode && <button className="mt-3 w-full text-sm text-muted underline" disabled={busy} onClick={() => pay(true)}>Simulate a failed payment</button>}
-      <p className="mt-3 text-xs text-muted">UPI, cards and netbanking. Your edits are kept if payment fails.</p>
-    </Sheet>
   );
 }

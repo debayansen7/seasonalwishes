@@ -1,18 +1,19 @@
-/**
- * Face photos stay in the buyer's browser in v1 (design decision pending).
- * If share links should show the face, implement this with object storage
- * (Cloudflare R2, S3, Supabase Storage) with auto-delete after 30 days.
- */
-export interface PhotoStorage {
-  readonly enabled: boolean;
-  save(shareId: string, image: Buffer, contentType: string): Promise<string>;
-  remove(shareId: string): Promise<void>;
-}
+import fs from "node:fs/promises";
+import path from "node:path";
 
-export class DisabledPhotoStorage implements PhotoStorage {
-  readonly enabled = false;
-  async save(): Promise<string> {
-    throw new Error("Photo storage is disabled: photos stay on the buyer's device.");
+/** Photos on the server's disk (DATA_DIR/photos). Fine for one server; swap for R2/S3 if we scale out. */
+export class DiskPhotoStorage {
+  constructor(private dir: string) {}
+  async save(name: string, dataUrl: string): Promise<string> {
+    const m = /^data:image\/(jpeg|png|webp);base64,(.+)$/.exec(dataUrl);
+    if (!m) throw new Error("bad photo");
+    const ext = m[1] === "jpeg" ? "jpg" : m[1];
+    const file = `${name}.${ext}`;
+    await fs.mkdir(this.dir, { recursive: true });
+    await fs.writeFile(path.join(this.dir, file), Buffer.from(m[2], "base64"));
+    return file;
   }
-  async remove() {}
+  path(file: string) {
+    return path.join(this.dir, path.basename(file));
+  }
 }
