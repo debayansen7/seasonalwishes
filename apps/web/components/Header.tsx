@@ -2,11 +2,11 @@ import Link from "next/link";
 import { SeasonSwitch } from "./Season";
 
 export function Logo({ light = false }: { light?: boolean }) {
+  // light = on a dark background (footer). Files: public/brand, from brand/logo-final/svg.
   return (
-    <span className={`font-display text-2xl font-extrabold tracking-[-0.035em] whitespace-nowrap md:text-[28px] ${light ? "text-white" : "text-d"}`}>
-      Seasonal<span className="text-p">Wishes</span>
-      <i className="ml-1 inline-block size-3 rounded-full bg-a align-middle shadow-[0_0_0_3px_var(--s)]" aria-hidden />
-    </span>
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={`/brand/seasonalwishes-logo-horizontal-${light ? "dark" : "light"}.svg`} alt="SeasonalWishes" width={801} height={128}
+      className="block h-9 w-auto md:h-11" />
   );
 }
 
