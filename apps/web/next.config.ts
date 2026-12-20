@@ -11,6 +11,8 @@ for (const f of [".env.local", ".env"]) {
 const API_URL = process.env.API_URL ?? "http://localhost:4000";
 
 const nextConfig: NextConfig = {
+  // Shared hosting (Hostinger) blocks the loopback sockets Turbopack uses for PostCSS workers.
+  experimental: { turbopackPluginRuntimeStrategy: "workerThreads" },
   // In development the API runs separately on :4000. In production server.ts serves /api itself.
   async rewrites() {
     return [{ source: "/api/:path*", destination: `${API_URL}/api/:path*` }];

@@ -8,6 +8,8 @@ const API = process.env.API_URL ?? "http://localhost:4000";
 
 async function load(id: string) {
   if (!/^[A-Za-z0-9_-]{6,30}$/.test(id)) return null;
+  const inProcess = (globalThis as { swPaidCard?: (id: string) => Promise<{ cardId: string; to: string; from: string } | null> }).swPaidCard;
+  if (inProcess) return inProcess(id);
   const r = await fetch(`${API}/api/p/${id}`, { cache: "no-store" }).catch(() => null);
   return r?.ok ? ((await r.json()) as { cardId: string; to: string; from: string }) : null;
 }

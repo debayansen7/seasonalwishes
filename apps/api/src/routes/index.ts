@@ -51,6 +51,13 @@ function limit(max: number, windowMs: number) {
   };
 }
 
+/** What a personalised card shows, for a paid order only. Shared by GET /api/p/:id and server-side pages. */
+export async function paidCard(orders: JsonStore<Order>, id: string) {
+  const o = await orders.get(id);
+  if (!o || o.status !== "paid") return null;
+  return { cardId: o.cardId, to: o.personalization.to, from: o.personalization.from, msg: o.personalization.message, photo: o.photo ? `/api/p/${o.id}/photo` : "" };
+}
+
 export function routes(d: Deps) {
   const r = Router();
   const now = () => new Date().toISOString();
@@ -163,16 +170,10 @@ export function routes(d: Deps) {
   r.get(
     "/p/:id",
     wrap(async (req, res) => {
-      const o = await d.orders.get(String(req.params.id));
-      if (!o || o.status !== "paid") return res.status(404).json({ error: "not_found" });
+      const card = await paidCard(d.orders, String(req.params.id));
+      if (!card) return res.status(404).json({ error: "not_found" });
       res.set("cache-control", "public, max-age=300");
-      res.json({
-        cardId: o.cardId,
-        to: o.personalization.to,
-        from: o.personalization.from,
-        msg: o.personalization.message,
-        photo: o.photo ? `/api/p/${o.id}/photo` : "",
-      });
+      res.json(card);
     }),
   );
 

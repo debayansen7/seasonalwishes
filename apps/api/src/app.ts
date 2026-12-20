@@ -4,7 +4,7 @@ import { config } from "./config.js";
 import { createEmailProvider } from "./providers/email.js";
 import { createPaymentProvider } from "./providers/payment.js";
 import { DiskPhotoStorage } from "./providers/photos.js";
-import { routes } from "./routes/index.js";
+import { paidCard, routes } from "./routes/index.js";
 import { JsonStore } from "./store/jsonStore.js";
 import type { Order, Signup } from "./types.js";
 
@@ -12,9 +12,12 @@ import type { Order, Signup } from "./types.js";
 export function createApi() {
   const payments = createPaymentProvider(config.paymentProvider, config.razorpay);
   console.log(`[api] payments: ${payments.name}${payments.isTestMode ? " (test mode)" : ""}, email: ${config.email.kind}, data: ${config.dataDir}`);
+  const orders = new JsonStore<Order>(config.dataDir, "orders");
+  // Lets server-rendered pages in the same process read a paid card without an HTTP call.
+  (globalThis as { swPaidCard?: (id: string) => ReturnType<typeof paidCard> }).swPaidCard = (id) => paidCard(orders, id);
   return routes({
     signups: new JsonStore<Signup>(config.dataDir, "signups"),
-    orders: new JsonStore<Order>(config.dataDir, "orders"),
+    orders,
     email: createEmailProvider(config.email),
     payments,
     photos: new DiskPhotoStorage(path.join(config.dataDir, "photos")),
