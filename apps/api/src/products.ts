@@ -1,0 +1,155 @@
+import fs from "node:fs";
+import fsp from "node:fs/promises";
+import path from "node:path";
+import { z } from "zod";
+import { CARDS } from "./cards.js";
+import { TIERS, config, type Tier } from "./config.js";
+
+/**
+ * A card for sale. The card itself is an HTML file: built-in ones ship in apps/web/public/play,
+ * new or replaced ones are uploaded in admin > Products and kept in DATA_DIR/cards/<id>/.
+ */
+export interface Product {
+  id: string;
+  name: string;
+  /** Festival slug: christmas, newyear, diwali, valentines ... */
+  occasion: string;
+  /** How the card opens, shown on the site. */
+  reveal: string;
+  /** Default message on the card. */
+  message: string;
+  /** Has a photo slot (offers the photo tier). */
+  photo: boolean;
+  /** Prices in paise for this card. Missing = the site-wide price in config.ts. */
+  prices: Partial<Record<Tier, number>>;
+  /** live = on the site and on sale. hidden = off the site, old links keep working. draft = being set up. */
+  status: "live" | "hidden" | "draft";
+  /** Lower comes first. */
+  sort: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export const OCCASION_NAMES: Record<string, string> = {
+  christmas: "Christmas", newyear: "New Year", diwali: "Diwali", holi: "Holi", valentines: "Valentine's Day", birthday: "Birthday",
+  rakhi: "Raksha Bandhan", eid: "Eid", mothersday: "Mother's Day", fathersday: "Father's Day", anniversary: "Anniversary",
+};
+
+const t0 = "2026-12-20T00:00:00.000Z";
+const seed = (sort: number, id: string, name: string, occasion: string, reveal: string, photo: boolean, message: string): Product =>
+  ({ id, name, occasion, reveal, message, photo, prices: {}, status: "live", sort, createdAt: t0, updatedAt: t0 });
+
+/** The 10 launch cards, written into the store the first time it is empty. */
+export const SEED: Product[] = [
+  seed(10, "winter-village", "Winter Village", "christmas", "Drag or shake the snow globe", false, "May your home be warm, your heart be full, and your Christmas glow all season long."),
+  seed(20, "frosted-window", "Starring You", "christmas", "Wipe the frosted window", true, "The brightest thing about this Christmas is you. Wishing you love, light and every happiness."),
+  seed(30, "gilded-tree", "A Golden Christmas", "christmas", "Swipe the cover, the tree pops up", false, "Wishing you a season that sparkles, and a year as precious as gold."),
+  seed(40, "o-holy-night", "O Holy Night", "christmas", "Pull the cord to light the star", false, "May the light of Christmas fill your home with peace, hope and joy."),
+  seed(50, "sleigh-over-the-moon", "Christmas Magic", "christmas", "Press and hold the moon", false, "Wishing you a Christmas full of wonder, and just a little bit of magic."),
+  seed(60, "snowy-paws", "Warm Paws, Warm Hearts", "christmas", "Knock three times on the door", true, "Sending cozy cuddles and the softest Christmas wishes, from our pack to yours."),
+  seed(70, "midnight-city", "Happy New Year 2027", "newyear", "Strike the match, flick it into 2027", false, "May 2027 light up your life like tonight's sky. Happy New Year!"),
+  seed(80, "the-midnight-hour", "The Midnight Hour", "newyear", "Tear off the 31 December page", false, "Here's to the moment it all begins again. Cheers to a golden 2027!"),
+  seed(90, "together-2027", "Together into 2027", "newyear", "Pop the three gold balloons", true, "To the people who make every year better. Here's to more memories together in 2027!"),
+  seed(100, "utsav-new-year", "Naya Saal Mubarak", "newyear", "Drag the flame across the diyas", true, "May 2027 bring light, health and happiness to your whole family."),
+];
+
+const rupees = z.number().min(1).max(100000).transform((r) => Math.round(r * 100));
+export const productInput = z.object({
+  name: z.string().trim().min(2).max(60),
+  occasion: z.string().trim().toLowerCase().regex(/^[a-z0-9-]{2,30}$/, "Festival: lowercase letters, e.g. diwali"),
+  reveal: z.string().trim().max(80).default(""),
+  message: z.string().trim().max(240).default(""),
+  photo: z.boolean(),
+  priceName: rupees.nullable().optional(),
+  pricePhoto: rupees.nullable().optional(),
+  status: z.enum(["live", "hidden", "draft"]),
+  sort: z.number().int().min(0).max(100000).default(1000),
+});
+export const productId = z.string().regex(/^[a-z0-9][a-z0-9-]{1,39}$/, "Id: lowercase letters, numbers and dashes, e.g. diwali-diyas");
+
+/** The three files a card needs. */
+export const FILES = {
+  html: { name: "card.html", public: (id: string) => `play/${id}.html`, types: ["text/html"], max: 3 * 1024 * 1024 },
+  thumb: { name: "thumb.jpg", public: (id: string) => `play/thumbs/${id}.jpg`, types: ["image/jpeg"], max: 2 * 1024 * 1024 },
+  download: { name: "download.png", public: (id: string) => `play/download/${id}.png`, types: ["image/png"], max: 15 * 1024 * 1024 },
+} as const;
+export type FileKind = keyof typeof FILES;
+
+const uploadDir = (id: string) => path.join(config.dataDir, "cards", id);
+const builtinDir = path.resolve(process.cwd(), process.cwd().endsWith(path.join("apps", "api")) ? "../web/public" : "apps/web/public");
+
+/** Uploaded file first, then the built-in one in public/. */
+export function cardFile(id: string, kind: FileKind): string | null {
+  const up = path.join(uploadDir(id), FILES[kind].name);
+  if (fs.existsSync(up)) return up;
+  const builtin = path.join(builtinDir, FILES[kind].public(id));
+  return fs.existsSync(builtin) ? builtin : null;
+}
+
+/** The admin-uploaded copy only (null when the card uses its built-in file). */
+export function uploadedFile(id: string, kind: FileKind): string | null {
+  const up = path.join(uploadDir(id), FILES[kind].name);
+  return fs.existsSync(up) ? up : null;
+}
+
+export async function saveCardFile(id: string, kind: FileKind, data: Buffer) {
+  await fsp.mkdir(uploadDir(id), { recursive: true });
+  const file = path.join(uploadDir(id), FILES[kind].name);
+  await fsp.writeFile(`${file}.tmp`, data);
+  await fsp.rename(`${file}.tmp`, file);
+}
+
+/** Checks the bytes really are what the slot expects (not just the file name). */
+export function sniff(kind: FileKind, b: Buffer): boolean {
+  if (kind === "thumb") return b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
+  if (kind === "download") return b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+  return /<html|<!doctype html/i.test(b.subarray(0, 2048).toString("utf8"));
+}
+
+interface ProductStore { list(): Promise<Product[]>; put(row: Product): Promise<Product>; get(id: string): Promise<Product | null> }
+
+/** Keeps CARDS (used by checkout, emails and stats) in step with the store. */
+export class Catalog {
+  private ready: Promise<void> | null = null;
+  constructor(public store: ProductStore) {}
+
+  init() {
+    this.ready ??= (async () => {
+      const rows = await this.store.list();
+      if (!rows.length) for (const p of SEED) await this.store.put(p);
+      await this.sync();
+    })().catch((e) => { this.ready = null; throw e; });
+    return this.ready;
+  }
+
+  async sync() {
+    const rows = await this.store.list();
+    for (const k of Object.keys(CARDS)) delete CARDS[k];
+    for (const p of rows.sort(bySort)) CARDS[p.id] = { name: p.name, photo: p.photo, live: p.status === "live" };
+  }
+
+  async all() { await this.init(); return (await this.store.list()).sort(bySort); }
+  async live() { return (await this.all()).filter((p) => p.status === "live"); }
+  async get(id: string) { await this.init(); return this.store.get(id); }
+
+  /** What this card costs, in paise. */
+  async price(id: string, tier: Tier) {
+    const p = await this.get(id);
+    return p?.prices?.[tier] ?? TIERS[tier].amount;
+  }
+
+  async save(p: Product) {
+    await this.store.put(p);
+    await this.sync();
+    return p;
+  }
+}
+
+const bySort = (a: Product, b: Product) => a.sort - b.sort || a.name.localeCompare(b.name);
+
+/** What the website needs about a card (no internal fields). */
+export const publicProduct = (p: Product) => ({
+  id: p.id, name: p.name, occasion: p.occasion, occasionName: OCCASION_NAMES[p.occasion] ?? p.occasion.replace(/(^|-)(\w)/g, (_, s, c) => (s ? " " : "") + c.toUpperCase()),
+  reveal: p.reveal, message: p.message, photo: p.photo,
+  prices: { name: p.prices.name ?? TIERS.name.amount, photo: p.photo ? (p.prices.photo ?? TIERS.photo.amount) : null },
+});

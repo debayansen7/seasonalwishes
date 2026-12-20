@@ -8,6 +8,8 @@ export interface PublicOrder {
 export interface Checkout { provider: string; checkoutId: string; publicData: Record<string, string> }
 export interface Pricing { tiers: Record<Tier, { amount: number; label: string; title: string }>; testMode: boolean; provider: string }
 
+export interface PollResults { cards: { id: string; count: number; avg: number; favourites: number }[]; voters: number; favouriteVotes: number }
+
 export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
@@ -28,4 +30,9 @@ export const api = {
   verifyOrder: (id: string, payload: unknown) =>
     call<PublicOrder>(`/orders/${encodeURIComponent(id)}/verify`, { method: "POST", body: JSON.stringify(payload) }),
   getOrder: (id: string) => call<PublicOrder>(`/orders/${encodeURIComponent(id)}`),
+  pollResults: () => call<PollResults>("/ratings"),
+  rate: (cardId: string, device: string, stars: number) =>
+    call<{ ok: true }>("/ratings", { method: "POST", body: JSON.stringify({ cardId, device, stars }) }),
+  favourite: (cardId: string, device: string) =>
+    call<{ ok: true }>("/ratings/favourite", { method: "POST", body: JSON.stringify({ cardId, device }) }),
 };

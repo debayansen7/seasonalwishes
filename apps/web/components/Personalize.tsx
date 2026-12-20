@@ -12,7 +12,7 @@ import { track } from "@/lib/track";
 import CardFrame from "./CardFrame";
 import { usePricing } from "./Currency";
 
-const IDEAS = {
+const IDEAS: Record<string, string[]> = {
   christmas: ["Merry Christmas, lots of love!", "Wishing you the cosiest Christmas ever", "Christmas ki dher saari shubhkamnayein"],
   newyear: ["Here's to a brilliant 2027!", "Naya saal, nayi khushiyan", "New year, same old love"],
 };
@@ -20,9 +20,12 @@ const IDEAS = {
 export default function Personalize({ initialId }: { initialId: string }) {
   const router = useRouter();
   const search = useSearchParams();
-  const { labels, testMode, provider } = usePricing();
+  const { labels: siteLabels, testMode, provider } = usePricing();
   const [cardId, setCardId] = useState(initialId);
   const card = getCard(cardId)!;
+  // A card can have its own price (admin > Products).
+  const rs = (p: number | null | undefined) => (p ? `₹${(p / 100).toLocaleString("en-IN")}` : null);
+  const labels = { name: rs(card.prices?.name) ?? siteLabels.name, photo: rs(card.prices?.photo) ?? siteLabels.photo };
   const [tier, setTier] = useState<Tier>(search.get("photo") && card.photo ? "photo" : "name");
   const [to, setTo] = useState("");
   const [from, setFrom] = useState("");
@@ -134,7 +137,7 @@ export default function Personalize({ initialId }: { initialId: string }) {
                     <input type="radio" name="tier" className="size-5 accent-p" checked={effTier === t} disabled={off} onChange={() => setTier(t)} />
                     <span>
                       <b>{t === "name" ? "Name and message" : "Name, message and photo"}</b>
-                      {off && <span className="block text-xs">This card has no photo spot. Photo cards: Starring You, Warm Paws, Together into 2027, Naya Saal Mubarak.</span>}
+                      {off && <span className="block text-xs">This card has no photo spot. Photo cards: {CARDS.filter((c) => c.photo).map((c) => c.name).join(", ")}.</span>}
                     </span>
                   </span>
                   <b className="font-display text-xl">{labels[t]}</b>
@@ -157,7 +160,7 @@ export default function Personalize({ initialId }: { initialId: string }) {
           <div>
             <label htmlFor="msg" className="mb-1.5 block text-sm font-bold">Message <span className="font-normal text-muted">(optional)</span></label>
             <div className="mb-2 flex flex-wrap gap-2">
-              {IDEAS[card.occasion].map((m) => <button type="button" key={m} className="chip" onClick={() => setMessage(m)}>{m}</button>)}
+              {(IDEAS[card.occasion] ?? []).map((m) => <button type="button" key={m} className="chip" onClick={() => setMessage(m)}>{m}</button>)}
             </div>
             <textarea id="msg" className="field min-h-24" maxLength={140} value={message} onChange={(e) => setMessage(e.target.value)} placeholder={card.message} />
             <p className="mt-1 text-right text-xs text-muted">{message.length}/140</p>

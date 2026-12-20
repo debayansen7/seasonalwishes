@@ -4,7 +4,7 @@ export const SETTINGS = {
   prices: { name: "₹99", photo: "₹199" } as Record<Tier, string>,
   siteName: "SeasonalWishes",
   instagram: "https://instagram.com/",
-  contactEmail: "hello@example.com",
+  contactEmail: "seasonalwishesadmin@gmail.com",
 };
 
 export type Tier = "name" | "photo";

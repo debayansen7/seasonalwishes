@@ -12,6 +12,9 @@ export const TIERS: Record<Tier, { amount: number; label: string; title: string 
 const isProd = process.env.NODE_ENV === "production";
 const rzpKey = process.env.RAZORPAY_KEY_ID ?? "";
 const rzpSecret = process.env.RAZORPAY_KEY_SECRET ?? "";
+const smtpUser = process.env.SMTP_USER ?? process.env.GMAIL_USER ?? "";
+// Gmail shows app passwords in groups of 4 with spaces; strip them.
+const smtpPass = (process.env.SMTP_PASS ?? process.env.GMAIL_APP_PASSWORD ?? "").replace(/\s+/g, "");
 
 export const config = {
   isProd,
@@ -22,5 +25,14 @@ export const config = {
   /** razorpay when keys are set. mock (free fake checkout) only outside production, or with ALLOW_MOCK_PAYMENTS=1. */
   paymentProvider: rzpKey && rzpSecret ? "razorpay" : isProd && process.env.ALLOW_MOCK_PAYMENTS !== "1" ? "none" : "mock",
   razorpay: { keyId: rzpKey, keySecret: rzpSecret, webhookSecret: process.env.RAZORPAY_WEBHOOK_SECRET ?? "" },
-  emailProvider: process.env.EMAIL_PROVIDER ?? "console",
+  /** smtp when a mailbox is set (Gmail now, a domain address later), else console (log only). */
+  email: {
+    kind: smtpUser && smtpPass ? "smtp" : "console",
+    host: process.env.SMTP_HOST ?? "smtp.gmail.com",
+    port: Number(process.env.SMTP_PORT ?? 587),
+    user: smtpUser,
+    pass: smtpPass,
+    from: process.env.MAIL_FROM ?? `SeasonalWishes <${smtpUser}>`,
+    replyTo: process.env.MAIL_REPLY_TO || undefined,
+  },
 };

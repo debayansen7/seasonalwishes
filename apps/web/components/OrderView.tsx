@@ -63,7 +63,7 @@ export default function OrderView({ id }: { id: string }) {
             <button className="btn-wa" onClick={() => setOpen(true)}>Send on WhatsApp</button>
             <Link href="/cards" className="btn-ghost">Make another card</Link>
           </div>
-          <p className="mt-4 text-sm text-muted">Bookmark this page to find the link later. Order code: {order.id}</p>
+          <p className="mt-4 text-sm text-muted">We've emailed you this link too. Order code: {order.id}</p>
         </div>
       </div>
       <ShareSheet open={open} onClose={() => setOpen(false)} cardId={order.cardId} orderId={order.id} to={order.personalization.to} />

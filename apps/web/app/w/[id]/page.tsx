@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getCard, thumbUrl } from "@/lib/catalog";
+import { thumbUrl } from "@/lib/catalog";
 
 /** A paid, personalised card: full screen, no site header. */
 type P = { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> };
@@ -8,6 +8,8 @@ const API = process.env.API_URL ?? "http://localhost:4000";
 
 async function load(id: string) {
   if (!/^[A-Za-z0-9_-]{6,30}$/.test(id)) return null;
+  const inProcess = (globalThis as { swPaidCard?: (id: string) => Promise<{ cardId: string; to: string; from: string } | null> }).swPaidCard;
+  if (inProcess) return inProcess(id);
   const r = await fetch(`${API}/api/p/${id}`, { cache: "no-store" }).catch(() => null);
   return r?.ok ? ((await r.json()) as { cardId: string; to: string; from: string }) : null;
 }
@@ -23,7 +25,8 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
 export default async function Page({ params, searchParams }: P) {
   const { id } = await params;
   const p = await load(id);
-  if (!p || !getCard(p.cardId)) notFound();
+  // A paid card keeps working even if its design is later hidden in admin > Products.
+  if (!p) notFound();
   const sp = await searchParams;
   const q = new URLSearchParams({ p: id });
   for (const k of ["ref", "d", "utm_source", "utm_medium", "utm_campaign"]) if (sp[k]) q.set(k, sp[k]!);

@@ -6,7 +6,7 @@ import path from "node:path";
  * Swap for Postgres/Supabase later by implementing the same methods.
  */
 export class JsonStore<T extends { id: string }> {
-  private cache: Map<string, T> | null = null;
+  private cache: Promise<Map<string, T>> | null = null;
   private writing: Promise<void> = Promise.resolve();
 
   constructor(private dir: string, private name: string) {}
@@ -15,15 +15,11 @@ export class JsonStore<T extends { id: string }> {
     return path.join(this.dir, `${this.name}.json`);
   }
 
-  private async load(): Promise<Map<string, T>> {
-    if (this.cache) return this.cache;
-    try {
-      const raw = await fs.readFile(this.file, "utf8");
-      const rows = JSON.parse(raw) as T[];
-      this.cache = new Map(rows.map((r) => [r.id, r]));
-    } catch {
-      this.cache = new Map();
-    }
+  /** Read the file once; concurrent first calls share the same promise so no write is lost. */
+  private load(): Promise<Map<string, T>> {
+    this.cache ??= fs.readFile(this.file, "utf8")
+      .then((raw) => new Map((JSON.parse(raw) as T[]).map((r) => [r.id, r] as [string, T])))
+      .catch(() => new Map<string, T>());
     return this.cache;
   }
 
@@ -45,6 +41,10 @@ export class JsonStore<T extends { id: string }> {
   async find(pred: (row: T) => boolean) {
     for (const row of (await this.load()).values()) if (pred(row)) return row;
     return null;
+  }
+
+  async list() {
+    return [...(await this.load()).values()];
   }
 
   async put(row: T) {
