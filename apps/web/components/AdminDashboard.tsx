@@ -45,6 +45,7 @@ export default function AdminDashboard() {
   const [err, setErr] = useState("");
   const [sort, setSort] = useState("views");
   const [geoCard, setGeoCard] = useState("all");
+  const [tab, setTab] = useState<"stats" | "contacts" | "orders">("stats");
 
   useEffect(() => { fetch("/api/admin/session").then((r) => r.json()).then(setSession).catch(() => setErr("Can't reach the server.")); }, []);
 
@@ -56,7 +57,7 @@ export default function AdminDashboard() {
     setStats(await r.json());
   }, [range]);
 
-  useEffect(() => { if (session?.signedIn) load(); }, [session?.signedIn, load]);
+  useEffect(() => { if (session?.signedIn && tab === "stats") load(); }, [session?.signedIn, load, tab]);
 
   const cards = useMemo(() => {
     if (!stats) return [];
@@ -71,8 +72,22 @@ export default function AdminDashboard() {
   const t = stats?.total;
   const geo = geoCard === "all" ? t : stats?.cards.find((c) => c.id === geoCard);
 
+  const signOut = async () => { await fetch("/api/admin/logout", { method: "POST" }); setSession({ enabled: true, signedIn: false }); setStats(null); };
+  const tabs = (
+    <nav className="mb-6 flex gap-1 border-b-2 border-d/10" aria-label="Admin sections">
+      {([["stats", "Card stats"], ["contacts", "Contacts"], ["orders", "Orders"]] as const).map(([k, l]) => (
+        <button key={k} onClick={() => setTab(k)} aria-current={tab === k ? "page" : undefined}
+          className={`-mb-0.5 border-b-[3px] px-4 py-2.5 text-lg font-extrabold ${tab === k ? "border-p text-p" : "border-transparent text-muted hover:text-d"}`}>{l}</button>
+      ))}
+    </nav>
+  );
+  const onAuthLost = () => setSession({ enabled: true, signedIn: false });
+  if (tab === "contacts") return <Shell wide onSignOut={signOut}>{tabs}<Contacts onAuthLost={onAuthLost} /></Shell>;
+  if (tab === "orders") return <Shell wide onSignOut={signOut}>{tabs}<Orders onAuthLost={onAuthLost} /></Shell>;
+
   return (
-    <Shell wide onSignOut={async () => { await fetch("/api/admin/logout", { method: "POST" }); setSession({ enabled: true, signedIn: false }); setStats(null); }}>
+    <Shell wide onSignOut={signOut}>
+      {tabs}
       <div className="flex flex-wrap items-center gap-2">
         {RANGES.map(([k, l]) => (
           <button key={k} onClick={() => setRange(k)} className={`chip ${range === k ? "chip-on" : ""}`} aria-pressed={range === k}>{l}</button>
@@ -244,5 +259,122 @@ function Daily({ rows }: { rows: Stats["daily"] }) {
       </div>
       <div className="mt-1 flex justify-between text-xs text-muted"><span>{rows[0].day}</span><span>peak {max} views/day</span><span>{rows[rows.length - 1].day}</span></div>
     </div>
+  );
+}
+
+interface Contact { source: string; name: string; email: string; phone: string; optedIn: boolean; consentAt: string | null; card: string; country: string; date: string }
+interface OrderRow { id: string; date: string; paidAt: string; status: string; card: string; tier: string; amountInr: number; buyerEmail: string; fromName: string; toName: string; recipientEmail: string; message: string; photo: string; paymentId: string }
+
+function useAdminList<T>(url: string, key: string, onAuthLost: () => void) {
+  const [rows, setRows] = useState<T[] | null>(null);
+  const [err, setErr] = useState("");
+  const load = useCallback(async () => {
+    setErr("");
+    const r = await fetch(url);
+    if (r.status === 401) return onAuthLost();
+    if (!r.ok) return setErr("Couldn't load the list.");
+    setRows((await r.json())[key]);
+  }, [url, key, onAuthLost]);
+  useEffect(() => { load(); }, [load]);
+  return { rows, err, load };
+}
+
+const when = (iso: string) => (iso ? new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "–");
+const YesNo = ({ yes }: { yes: boolean }) => <span className={`rounded-full px-2 py-0.5 text-sm font-bold ${yes ? "bg-t/15 text-t" : "bg-d/5 text-muted"}`}>{yes ? "Yes" : "No"}</span>;
+
+function Contacts({ onAuthLost }: { onAuthLost: () => void }) {
+  const { rows, err, load } = useAdminList<Contact>("/api/admin/contacts", "contacts", onAuthLost);
+  const [q, setQ] = useState("");
+  const [only, setOnly] = useState(false);
+  const list = (rows ?? []).filter((c) => (!only || c.optedIn) && (!q || `${c.name} ${c.email} ${c.phone} ${c.card}`.toLowerCase().includes(q.toLowerCase())));
+  const opted = (rows ?? []).filter((c) => c.optedIn).length;
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Tile label="Contacts" value={rows?.length ?? 0} />
+        <Tile label="Opted in" value={opted} sub="OK to send offers / reminders" />
+        <Tile label="Emails (free downloads)" value={(rows ?? []).filter((c) => c.email).length} />
+        <Tile label="Phones (free sends)" value={(rows ?? []).filter((c) => c.phone).length} />
+      </div>
+      <div className="mt-6 flex flex-wrap items-center gap-2">
+        <input className="field max-w-xs py-2" placeholder="Search name, email, phone, card" value={q} onChange={(e) => setQ(e.target.value)} />
+        <label className="chip cursor-pointer gap-2"><input type="checkbox" checked={only} onChange={(e) => setOnly(e.target.checked)} /> Opted in only</label>
+        <button onClick={load} className="chip">Refresh</button>
+        <a href="/api/admin/contacts.csv?optin=1" className="chip chip-on">Download opted-in (CSV)</a>
+        <a href="/api/admin/contacts.csv" className="chip">Download all (CSV)</a>
+      </div>
+      <p className="mt-3 text-sm text-muted">Only message people marked <b>Yes</b>. A <b>No</b> means they gave details to use the card, not to hear from you. Free downloads leave an email; free sends leave a name and phone.</p>
+      {err && <p className="mt-3 text-s">{err}</p>}
+      <div className="panel mt-4 overflow-x-auto p-5">
+        {rows && !list.length ? <p className="text-muted">{rows.length ? "No matches." : "Nobody has left details yet."}</p> : (
+          <table className="w-full min-w-[900px] text-left text-[15px]">
+            <thead><tr className="border-b-2 border-d/10">{["Date", "Source", "Name", "Email", "Phone", "Opted in", "Card", "Country"].map((h) => <th key={h} className="py-2 pr-3">{h}</th>)}</tr></thead>
+            <tbody>
+              {list.map((c, i) => (
+                <tr key={i} className="border-b border-d/5 hover:bg-bg">
+                  <td className="py-2 pr-3 whitespace-nowrap">{when(c.date)}</td>
+                  <td className="py-2 pr-3">{c.source}</td>
+                  <td className="py-2 pr-3 font-bold">{c.name || "–"}</td>
+                  <td className="py-2 pr-3">{c.email ? <a className="hover:text-p" href={`mailto:${c.email}`}>{c.email}</a> : "–"}</td>
+                  <td className="py-2 pr-3 whitespace-nowrap">{c.phone ? <a className="hover:text-p" href={`https://wa.me/${c.phone.replace(/\D/g, "")}`} target="_blank" rel="noopener">{c.phone}</a> : "–"}</td>
+                  <td className="py-2 pr-3"><YesNo yes={c.optedIn} /></td>
+                  <td className="py-2 pr-3">{c.card}</td>
+                  <td className="py-2 pr-3">{c.country ? countryName(c.country) : "–"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </>
+  );
+}
+
+function Orders({ onAuthLost }: { onAuthLost: () => void }) {
+  const { rows, err, load } = useAdminList<OrderRow>("/api/admin/orders", "orders", onAuthLost);
+  const [q, setQ] = useState("");
+  const [all, setAll] = useState(false);
+  const list = (rows ?? []).filter((o) => (all || o.status === "paid") && (!q || `${o.buyerEmail} ${o.fromName} ${o.toName} ${o.recipientEmail} ${o.card} ${o.id}`.toLowerCase().includes(q.toLowerCase())));
+  const paid = (rows ?? []).filter((o) => o.status === "paid");
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Tile label="Paid orders" value={paid.length} />
+        <Tile label="Revenue" value={`₹${paid.reduce((a, o) => a + o.amountInr, 0).toLocaleString("en-IN")}`} />
+        <Tile label="Photo orders" value={paid.filter((o) => o.photo === "yes").length} sub="₹199 tier" />
+        <Tile label="Started, not paid" value={(rows ?? []).filter((o) => o.status !== "paid").length} sub="Abandoned or failed checkouts" />
+      </div>
+      <div className="mt-6 flex flex-wrap items-center gap-2">
+        <input className="field max-w-xs py-2" placeholder="Search email, name, card, order id" value={q} onChange={(e) => setQ(e.target.value)} />
+        <label className="chip cursor-pointer gap-2"><input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} /> Include unpaid</label>
+        <button onClick={load} className="chip">Refresh</button>
+        <a href={`/api/admin/orders.csv${all ? "?all=1" : ""}`} className="chip chip-on">Download (CSV)</a>
+      </div>
+      <p className="mt-3 text-sm text-muted">The buyer&apos;s email is your customer. The <b>recipient email</b> is only for delivering that one card: don&apos;t add it to any marketing list.</p>
+      {err && <p className="mt-3 text-s">{err}</p>}
+      <div className="panel mt-4 overflow-x-auto p-5">
+        {rows && !list.length ? <p className="text-muted">{rows.length ? "No matches." : "No orders yet."}</p> : (
+          <table className="w-full min-w-[1100px] text-left text-[15px]">
+            <thead><tr className="border-b-2 border-d/10">{["Date", "Status", "Card", "Tier", "Amount", "Buyer email", "From", "To", "Recipient email (delivery only)", "Order"].map((h) => <th key={h} className="py-2 pr-3">{h}</th>)}</tr></thead>
+            <tbody>
+              {list.map((o) => (
+                <tr key={o.id} className="border-b border-d/5 hover:bg-bg" title={o.message}>
+                  <td className="py-2 pr-3 whitespace-nowrap">{when(o.paidAt || o.date)}</td>
+                  <td className="py-2 pr-3"><span className={`rounded-full px-2 py-0.5 text-sm font-bold ${o.status === "paid" ? "bg-t/15 text-t" : "bg-d/5 text-muted"}`}>{o.status}</span></td>
+                  <td className="py-2 pr-3">{o.card}</td>
+                  <td className="py-2 pr-3">{o.tier}</td>
+                  <td className="py-2 pr-3 tabular-nums">₹{o.amountInr}</td>
+                  <td className="py-2 pr-3"><a className="hover:text-p" href={`mailto:${o.buyerEmail}`}>{o.buyerEmail}</a></td>
+                  <td className="py-2 pr-3">{o.fromName || "–"}</td>
+                  <td className="py-2 pr-3 font-bold">{o.toName || "–"}</td>
+                  <td className="py-2 pr-3 text-muted">{o.recipientEmail || "–"}</td>
+                  <td className="py-2 pr-3"><a className="font-mono text-sm hover:text-p" href={`/order/${o.id}`} target="_blank">{o.id}</a></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </>
   );
 }

@@ -5,6 +5,7 @@ import { CARDS } from "../cards.js";
 import { config } from "../config.js";
 import { lookup } from "../geo.js";
 import { hmacHex, safeEq } from "../providers/payment.js";
+import { contacts, orders, toCsv } from "../people.js";
 import { buildStats } from "../stats.js";
 import type { EventLog } from "../store/eventLog.js";
 import type { JsonStore } from "../store/jsonStore.js";
@@ -79,6 +80,13 @@ function setSession(res: Response, value: string, maxAgeMs: number) {
 }
 
 const RANGES: Record<string, number> = { "24h": 864e5, "7d": 7 * 864e5, "30d": 30 * 864e5, "all": Infinity };
+
+function sendCsv(res: Response, name: string, header: string[], rows: unknown[][]) {
+  res.set("content-type", "text/csv; charset=utf-8");
+  res.set("cache-control", "no-store");
+  res.set("content-disposition", `attachment; filename="seasonalwishes-${name}-${new Date().toISOString().slice(0, 10)}.csv"`);
+  res.send(toCsv(header, rows));
+}
 
 export function insights(d: Deps) {
   const r = Router();
@@ -174,11 +182,38 @@ export function insights(d: Deps) {
   r.get("/admin/events.csv", wrap(async (req, res) => {
     if (!isAdmin(req)) return res.status(401).end();
     const rows = await d.events.all();
-    const cols = ["t", "e", "c", "s", "p", "d", "x", "m", "dev", "cc", "rg", "ci"] as const;
-    const esc = (v: unknown) => { const s = v == null ? "" : String(v); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
-    res.set("content-type", "text/csv; charset=utf-8");
-    res.set("content-disposition", `attachment; filename="seasonalwishes-events-${now().slice(0, 10)}.csv"`);
-    res.send([["time", "event", "card", "device", "shared_by", "hops", "where", "detail", "device_type", "country", "region", "city"].join(","), ...rows.map((e) => cols.map((k) => esc(e[k])).join(","))].join("\n"));
+    sendCsv(res, "events", ["time", "event", "card", "device", "shared_by", "hops", "where", "detail", "device_type", "country", "region", "city"],
+      rows.map((e) => [e.t, e.e, e.c, e.s, e.p, e.d, e.x, e.m, e.dev, e.cc, e.rg, e.ci]));
+  }));
+
+  /** People who left details: free-download emails and free-send names + phones. */
+  r.get("/admin/contacts", wrap(async (req, res) => {
+    if (!isAdmin(req)) return res.status(401).json({ error: "Sign in first." });
+    res.set("cache-control", "no-store");
+    res.json({ contacts: await contacts() });
+  }));
+
+  r.get("/admin/contacts.csv", wrap(async (req, res) => {
+    if (!isAdmin(req)) return res.status(401).end();
+    let rows = await contacts();
+    if (req.query.optin === "1") rows = rows.filter((c) => c.optedIn);
+    sendCsv(res, req.query.optin === "1" ? "contacts-opted-in" : "contacts", ["date", "source", "name", "email", "phone", "opted_in", "consent_at", "card", "country"],
+      rows.map((c) => [c.date, c.source, c.name, c.email, c.phone, c.optedIn, c.consentAt, c.card, c.country]));
+  }));
+
+  /** Paid (and unpaid) orders. Recipient emails are for delivering the card only. */
+  r.get("/admin/orders", wrap(async (req, res) => {
+    if (!isAdmin(req)) return res.status(401).json({ error: "Sign in first." });
+    res.set("cache-control", "no-store");
+    res.json({ orders: await orders() });
+  }));
+
+  r.get("/admin/orders.csv", wrap(async (req, res) => {
+    if (!isAdmin(req)) return res.status(401).end();
+    let rows = await orders();
+    if (req.query.all !== "1") rows = rows.filter((o) => o.status === "paid");
+    sendCsv(res, "orders", ["created", "paid_at", "status", "order_id", "card", "tier", "amount_inr", "buyer_email", "from_name", "to_name", "recipient_email_DELIVERY_ONLY", "message", "photo", "payment_id"],
+      rows.map((o) => [o.date, o.paidAt, o.status, o.id, o.card, o.tier, o.amountInr, o.buyerEmail, o.fromName, o.toName, o.recipientEmail, o.message, o.photo, o.paymentId]));
   }));
 
   return r;
