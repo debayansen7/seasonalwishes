@@ -11,11 +11,11 @@ import type { Order, Signup } from "./types.js";
 /** The /api router, used by the standalone dev API and by the one-process production server. */
 export function createApi() {
   const payments = createPaymentProvider(config.paymentProvider, config.razorpay);
-  console.log(`[api] payments: ${payments.name}${payments.isTestMode ? " (test mode)" : ""}, data: ${config.dataDir}`);
+  console.log(`[api] payments: ${payments.name}${payments.isTestMode ? " (test mode)" : ""}, email: ${config.email.kind}, data: ${config.dataDir}`);
   return routes({
     signups: new JsonStore<Signup>(config.dataDir, "signups"),
     orders: new JsonStore<Order>(config.dataDir, "orders"),
-    email: createEmailProvider(config.emailProvider),
+    email: createEmailProvider(config.email),
     payments,
     photos: new DiskPhotoStorage(path.join(config.dataDir, "photos")),
   });

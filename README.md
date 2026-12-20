@@ -38,6 +38,7 @@ Production on your PC: `npm run build` then `npm start` (one process on port 300
   shows personal details it gets from `/api/p/<order>`, which answers for paid orders only.
 - **Photos** are saved in `DATA_DIR/photos` and only served for paid orders.
 - **Data**: orders and email sign-ups are JSON files in `DATA_DIR` (default `~/seasonalwishes-data` in production). Back this folder up.
+- **Emails**: free-card link after the download step, and the receipt with the private link after payment, sent by SMTP (`GMAIL_USER` + `GMAIL_APP_PASSWORD`). Without them, emails are only logged.
 - **Analytics**: set `NEXT_PUBLIC_GA_ID`. Site events: `card_share`, `begin_checkout`, `purchase`. Card events: see `public/play/analytics.js`.
 
 ## Where to change things
@@ -60,6 +61,6 @@ Production on your PC: `npm run build` then `npm start` (one process on port 300
 
 ## Known gaps
 
-- Emails are only logged (no email provider yet). Razorpay emails the payment receipt; the buyer's link is on the order page.
+- Gmail sends at most about 500 emails a day. Move to a domain mailbox or an email service (only SMTP_* env vars change) before that.
 - No 9:16 video export yet; the download is a still image.
 - Legal pages are drafts; get them reviewed.

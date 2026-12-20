@@ -59,7 +59,7 @@ export function routes(d: Deps) {
     if (o.status === "paid") return o;
     const paid: Order = { ...o, status: "paid", paymentId, paidAt: now() };
     await d.orders.put(paid);
-    d.email.sendOrderReceipt(o.email, paid, `${config.siteUrl}/order/${o.id}`).catch((e) => console.error("[email] receipt failed", e));
+    d.email.sendOrderReceipt(o.email, paid, { cardUrl: `${config.siteUrl}/w/${o.id}`, orderUrl: `${config.siteUrl}/order/${o.id}`, cardName: CARDS[o.cardId]?.name ?? "Your card" }).catch((e) => console.error("[email] receipt failed", e));
     return paid;
   };
 
@@ -107,7 +107,7 @@ export function routes(d: Deps) {
       await d.signups.put(signup);
       Promise.all([
         d.email.upsertContact(signup),
-        d.email.sendFreeCard(signup.email, { cardId: body.cardId, cardUrl: `${config.siteUrl}/cards/${body.cardId}`, shareUrl: `${config.siteUrl}/play/${body.cardId}.html` }),
+        d.email.sendFreeCard(signup.email, { cardId: body.cardId, cardName: CARDS[body.cardId]?.name ?? "Your card", cardUrl: `${config.siteUrl}/make/${body.cardId}`, shareUrl: `${config.siteUrl}/play/${body.cardId}.html` }),
       ]).catch((e) => console.error("[email] failed", e));
       res.status(existing ? 200 : 201).json({ ok: true });
     }),

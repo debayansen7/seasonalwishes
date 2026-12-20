@@ -104,7 +104,7 @@ function EmailStep({ cardId, onDone }: { cardId: string; onDone: (email: string)
 
   return (
     <form onSubmit={submit} className="grid gap-4" noValidate>
-      <p className="text-muted">Free, no account. Just your email, once.</p>
+      <p className="text-muted">Free, no account. We'll also email you the card link.</p>
       <div>
         <label htmlFor="gate-email" className="mb-1.5 block text-sm font-bold">Email</label>
         <input id="gate-email" type="email" inputMode="email" autoComplete="email" required className="field"
