@@ -1,7 +1,7 @@
 import writeXlsxFile from "write-excel-file/node";
 import { contacts, orders, type FreeSendRow } from "./people.js";
 import { buildStats } from "./stats.js";
-import type { EventLog } from "./store/eventLog.js";
+import type { EventStore } from "./store/eventLog.js";
 import type { Favourite, Order, Rating, Signup } from "./types.js";
 
 /** Everything the admin can download, as plain tables, for a date range (inclusive, by the row's date). */
@@ -12,7 +12,7 @@ export interface ExportDeps {
   sends?: Listable<FreeSendRow>;
   ratings: Listable<Rating>;
   favourites: Listable<Favourite>;
-  events: EventLog;
+  events: EventStore;
   /** Extra tables (products) added by other modules. */
   extra?: () => Promise<Record<string, Table>>;
 }

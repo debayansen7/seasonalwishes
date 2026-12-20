@@ -8,22 +8,22 @@ import { hmacHex, safeEq } from "../providers/payment.js";
 import { buildTables, SETS, toXlsx, type Table } from "../exporter.js";
 import { contacts, orders, toCsv, type FreeSendRow } from "../people.js";
 import { buildStats } from "../stats.js";
-import type { EventLog } from "../store/eventLog.js";
+import type { EventStore } from "../store/eventLog.js";
 import type { PaymentProvider } from "../providers/payment.js";
-import type { JsonStore } from "../store/jsonStore.js";
+import type { Store } from "../store/store.js";
 import type { Favourite, Order, Rating, Signup } from "../types.js";
 
 interface Deps {
-  orders: JsonStore<Order>;
-  signups: JsonStore<Signup>;
+  orders: Store<Order>;
+  signups: Store<Signup>;
   /** The send flow's store of sender names + phones, once that flow is merged. */
   sends?: { list(): Promise<FreeSendRow[]> };
   /** Extra tables for the export (products). */
   extraTables?: () => Promise<Record<string, Table>>;
   payments: PaymentProvider;
-  events: EventLog;
-  ratings: JsonStore<Rating>;
-  favourites: JsonStore<Favourite>;
+  events: EventStore;
+  ratings: Store<Rating>;
+  favourites: Store<Favourite>;
 }
 
 const wrap =

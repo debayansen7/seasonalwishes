@@ -18,6 +18,9 @@ export interface CardEvent {
   ci?: string | null;   // city
 }
 
+/** What the admin needs from an event log: the file one below, or MySqlEventLog when a database is set. */
+export interface EventStore { all(): Promise<CardEvent[]>; add(ev: CardEvent): Promise<void> }
+
 /**
  * Append-only event log: one NDJSON file per month in DATA_DIR/events. Kept in memory for the admin page.
  * Fine into the hundreds of thousands of events; move to a database past that.

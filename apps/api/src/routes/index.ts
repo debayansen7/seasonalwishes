@@ -7,8 +7,8 @@ import { newId } from "../ids.js";
 import type { EmailProvider } from "../providers/email.js";
 import { hmacHex, safeEq, type PaymentProvider } from "../providers/payment.js";
 import type { DiskPhotoStorage } from "../providers/photos.js";
-import type { EventLog } from "../store/eventLog.js";
-import type { JsonStore } from "../store/jsonStore.js";
+import type { EventStore } from "../store/eventLog.js";
+import { storageKind, type Store } from "../store/store.js";
 import type { Favourite, Order, Rating, Signup } from "../types.js";
 import { insights } from "./insights.js";
 import type { Catalog } from "../products.js";
@@ -16,14 +16,14 @@ import { products } from "./products.js";
 import { orderSchema, signupSchema } from "../validate.js";
 
 interface Deps {
-  signups: JsonStore<Signup>;
-  orders: JsonStore<Order>;
+  signups: Store<Signup>;
+  orders: Store<Order>;
   email: EmailProvider;
   payments: PaymentProvider;
   photos: DiskPhotoStorage;
-  events: EventLog;
-  ratings: JsonStore<Rating>;
-  favourites: JsonStore<Favourite>;
+  events: EventStore;
+  ratings: Store<Rating>;
+  favourites: Store<Favourite>;
   catalog: Catalog;
 }
 
@@ -60,7 +60,7 @@ function limit(max: number, windowMs: number) {
 }
 
 /** What a personalised card shows, for a paid order only. Shared by GET /api/p/:id and server-side pages. */
-export async function paidCard(orders: JsonStore<Order>, id: string) {
+export async function paidCard(orders: Store<Order>, id: string) {
   const o = await orders.get(id);
   if (!o || o.status !== "paid") return null;
   return { cardId: o.cardId, to: o.personalization.to, from: o.personalization.from, msg: o.personalization.message, photo: o.photo ? `/api/p/${o.id}/photo` : "" };
@@ -119,8 +119,10 @@ export function routes(d: Deps) {
   // Card views/opens/shares, the public card poll and the admin stats.
   r.use(insights({ orders: d.orders, signups: d.signups, payments: d.payments, extraTables: () => productTable(d.catalog), events: d.events, ratings: d.ratings, favourites: d.favourites }));
 
-  r.get("/health", (_req, res) => {
-    res.json({ ok: true, payments: d.payments.name, testMode: d.payments.isTestMode, email: d.email.name });
+  r.get("/health", async (_req, res) => {
+    let storage = storageKind();
+    try { await d.orders.list(); } catch (e) { storage += " (error)"; console.error("[health] storage", e); }
+    res.json({ ok: !storage.includes("error"), payments: d.payments.name, testMode: d.payments.isTestMode, email: d.email.name, storage });
   });
 
   r.get("/pricing", (_req, res) => {
