@@ -64,3 +64,10 @@ Production on your PC: `npm run build` then `npm start` (one process on port 300
 - Gmail sends at most about 500 emails a day. Move to a domain mailbox or an email service (only SMTP_* env vars change) before that.
 - No 9:16 video export yet; the download is a still image.
 - Legal pages are drafts; get them reviewed.
+
+## Data and backups
+
+- **Live:** MySQL on Hostinger (`u932547346_swishes`). Each table is `sw_<name>` with the whole record in a JSON `data` column. Credentials are in `DATA_DIR/db.json` on the server (outside `public_html`, never in git).
+- **Local dev:** with no database configured, records stay in `data/*.json`.
+- On first start against an empty table, `DATA_DIR/<name>.json` is imported and renamed to `<name>.json.migrated`.
+- **Backups:** every day the app writes all `sw_*` tables to `DATA_DIR/backups/YYYY-MM-DD/` (kept 30 days) and copies every uploaded photo to `DATA_DIR/backups/photos/`.

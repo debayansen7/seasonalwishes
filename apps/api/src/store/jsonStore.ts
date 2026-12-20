@@ -47,6 +47,10 @@ export class JsonStore<T extends { id: string }> {
     return null;
   }
 
+  async list() {
+    return [...(await this.load()).values()];
+  }
+
   async put(row: T) {
     (await this.load()).set(row.id, row);
     await this.flush();
