@@ -7,8 +7,10 @@ import { newId } from "../ids.js";
 import type { EmailProvider } from "../providers/email.js";
 import { hmacHex, safeEq, type PaymentProvider } from "../providers/payment.js";
 import type { DiskPhotoStorage } from "../providers/photos.js";
+import type { EventLog } from "../store/eventLog.js";
 import type { JsonStore } from "../store/jsonStore.js";
-import type { Order, Signup } from "../types.js";
+import type { Favourite, Order, Rating, Signup } from "../types.js";
+import { insights } from "./insights.js";
 import { orderSchema, signupSchema } from "../validate.js";
 
 interface Deps {
@@ -17,6 +19,9 @@ interface Deps {
   email: EmailProvider;
   payments: PaymentProvider;
   photos: DiskPhotoStorage;
+  events: EventLog;
+  ratings: JsonStore<Rating>;
+  favourites: JsonStore<Favourite>;
 }
 
 const wrap =
@@ -91,6 +96,9 @@ export function routes(d: Deps) {
   );
 
   r.use(express.json({ limit: "2.5mb" }));
+
+  // Card views/opens/shares, the public card poll and the admin stats.
+  r.use(insights({ events: d.events, ratings: d.ratings, favourites: d.favourites }));
 
   r.get("/health", (_req, res) => {
     res.json({ ok: true, payments: d.payments.name, testMode: d.payments.isTestMode, email: d.email.name });

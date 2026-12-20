@@ -1,7 +1,8 @@
 /* SeasonalWishes card analytics (GA4)
  * 1. Put your GA4 Measurement ID below (GA4 > Admin > Data streams > your web stream). It looks like G-AB12CD34EF.
  * 2. In GA4 > Admin > Custom definitions, add event-scoped custom dimensions:
- *    card_id, share_id, parent_share_id, share_depth, personalized, method
+ *    card_id, share_id, parent_share_id, share_depth, personalized, method, view_context
+ * Every event also goes to this site's own server (POST /api/events) for the admin page at /admin.
  * Until the ID is set, nothing is sent; events are only logged to the browser console.
  */
 window.SW_GA_ID = window.SW_GA_ID || 'G-XXXXXXXXXX';
@@ -33,10 +34,31 @@ window.SW_GA_ID = window.SW_GA_ID || 'G-XXXXXXXXXX';
     gtag('js', new Date());
     gtag('config', window.SW_GA_ID, { send_page_view: true });
   }
+  // Where this card is being seen: on its own link (direct), as a preview on the site (site), or inside a paid private link (paid).
+  var ctx = 'direct';
+  if (window.parent !== window) {
+    try { ctx = window.parent.location.pathname.indexOf('/w/') === 0 ? 'paid' : 'site'; } catch (e) { ctx = 'site'; }
+  }
+  SW.ctx = ctx;
+  // Our own server log for the admin page (works without GA). Same events, no personal data.
+  function beacon(name, extra) {
+    var b = { e: name, c: SW.card, s: SW.me, p: SW.parent, d: SW.depth, x: ctx };
+    if (extra && (extra.method || extra.n !== undefined)) b.m = String(extra.method || extra.n).slice(0, 32);
+    var body = JSON.stringify(b);
+    try {
+      if (navigator.sendBeacon && navigator.sendBeacon('/api/events', new Blob([body], { type: 'text/plain' }))) return;
+      fetch('/api/events', { method: 'POST', body: body, headers: { 'content-type': 'text/plain' }, keepalive: true });
+    } catch (e) { /* never break the card */ }
+  }
+  var sentOnce = {};
   window.swTrack = function (name, extra) {
-    var p = { card_id: SW.card, share_id: SW.me, parent_share_id: SW.parent, share_depth: SW.depth, personalized: q.has('to') ? 'yes' : 'no' };
+    var p = { card_id: SW.card, share_id: SW.me, parent_share_id: SW.parent, share_depth: SW.depth, personalized: q.has('to') ? 'yes' : 'no', view_context: ctx };
     for (var k in (extra || {})) p[k] = extra[k];
     if (on) gtag('event', name, p); else if (window.console) console.debug('[SeasonalWishes]', name, p);
+    // card_open and card_shake fire from more than one place in a card; log each to the server once per page load.
+    if ((name === 'card_open' || name === 'card_shake') && sentOnce[name]) return;
+    sentOnce[name] = 1;
+    beacon(name, extra);
   };
   window.swShareUrl = function () {
     var u = new URL(location.href);

@@ -38,3 +38,23 @@ export interface Order {
   createdAt: string;
   paidAt: string | null;
 }
+
+/** One device's star rating for one card (id = `${device}:${cardId}`). */
+export interface Rating {
+  id: string;
+  cardId: string;
+  device: string;
+  stars: number;
+  country: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** One device's favourite card in the poll (id = device). */
+export interface Favourite {
+  id: string;
+  cardId: string;
+  country: string | null;
+  createdAt: string;
+  updatedAt: string;
+}

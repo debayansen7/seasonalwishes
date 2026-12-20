@@ -5,8 +5,9 @@ import { createEmailProvider } from "./providers/email.js";
 import { createPaymentProvider } from "./providers/payment.js";
 import { DiskPhotoStorage } from "./providers/photos.js";
 import { paidCard, routes } from "./routes/index.js";
+import { EventLog } from "./store/eventLog.js";
 import { JsonStore } from "./store/jsonStore.js";
-import type { Order, Signup } from "./types.js";
+import type { Favourite, Order, Rating, Signup } from "./types.js";
 
 /** The /api router, used by the standalone dev API and by the one-process production server. */
 export function createApi() {
@@ -21,6 +22,9 @@ export function createApi() {
     email: createEmailProvider(config.email),
     payments,
     photos: new DiskPhotoStorage(path.join(config.dataDir, "photos")),
+    events: new EventLog(path.join(config.dataDir, "events")),
+    ratings: new JsonStore<Rating>(config.dataDir, "ratings"),
+    favourites: new JsonStore<Favourite>(config.dataDir, "favourites"),
   });
 }
 

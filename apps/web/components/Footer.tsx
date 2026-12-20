@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Logo } from "./Header";
 import { SETTINGS } from "@/lib/settings";
 
-const links = [["FAQ", "/faq"], ["Privacy", "/privacy"], ["Terms", "/terms"], ["Refunds", "/refunds"], ["Contact", "/contact"]];
+const links = [["Rate the cards", "/rate"], ["FAQ", "/faq"], ["Privacy", "/privacy"], ["Terms", "/terms"], ["Refunds", "/refunds"], ["Contact", "/contact"]];
 
 export default function Footer() {
   return (

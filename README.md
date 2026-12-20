@@ -51,6 +51,17 @@ Production on your PC: `npm run build` then `npm start` (one process on port 300
 | Contact email, Instagram link | `apps/web/lib/settings.ts` |
 | Colours, fonts, seasons | `apps/web/app/globals.css`, `apps/web/app/fonts.ts`, `apps/web/lib/seasons.ts` |
 
+## Card stats and the card poll
+
+- Every card event (view, open, share, personalise, checkout, purchase) goes to `POST /api/events` from `public/play/analytics.js`
+  and `lib/track.ts`, as well as to GA4 when `NEXT_PUBLIC_GA_ID` is set. Logged to `DATA_DIR/events/YYYY-MM.ndjson`.
+- No IP or email is stored. Country/region/city come from the IP on our own server (GeoLite2 City data by MaxMind,
+  package `@ip-location-db/geolite2-city-mmdb`; update it now and then). Bots and link previewers are skipped.
+- Reach: each device keeps a random code (`sw_sid`). Shared links carry it as `?ref=` plus `?d=` hops, so the admin page
+  counts who saw it, who shared it, who didn't, how many new devices each share reached and how long the chains got.
+- `/rate` is the public poll: 1-5 stars per card and one favourite, one vote per device (it can be changed).
+- `/admin` shows it all, password-protected. Set `ADMIN_PASSWORD` (and restart) to switch it on. CSV export of raw events.
+
 ## Deploy (Hostinger Node.js app, or any Node host)
 
 1. Hostinger hPanel > Websites > Add website > Node.js app, connect this GitHub repo and branch.

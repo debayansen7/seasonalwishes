@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { downloadUrl, getCard, playUrl } from "@/lib/catalog";
 import { prefs } from "@/lib/prefs";
-import { track } from "@/lib/track";
+import { deviceId, track } from "@/lib/track";
 import Sheet from "./Sheet";
 import { useToast } from "./Toast";
 
@@ -36,7 +36,9 @@ export default function ShareSheet({ open, onClose, cardId, orderId, to }: Props
   }, [open]);
 
   const origin = typeof location !== "undefined" ? location.origin : "";
-  const url = orderId ? `${origin}/w/${orderId}` : `${origin}${playUrl(cardId)}`;
+  // Free links carry this device's share code (?ref=) so the admin page can count who each share reached.
+  const ref = typeof window !== "undefined" ? deviceId() : "";
+  const url = orderId ? `${origin}/w/${orderId}` : `${origin}${playUrl(cardId, ref ? `ref=${ref}&d=1` : "")}`;
   const text = orderId && to ? `${to}, I made you a card! Open it:` : `${card.name}: I sent you a card. Open it:`;
 
   async function run(a: Action) {
