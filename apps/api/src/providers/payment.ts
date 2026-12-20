@@ -16,6 +16,8 @@ export interface PaymentProvider {
   createCheckout(order: Order): Promise<CheckoutSession>;
   /** Check the browser's payment callback server-side. */
   verify(order: Order, payload: unknown): Promise<VerifyResult>;
+  /** Refund a paid order in full or in part (amount in paise). */
+  refund(order: Order, amount: number): Promise<{ id: string; status: string }>;
 }
 
 const safeEq = (a: string, b: string) => {
@@ -38,6 +40,9 @@ export class MockPaymentProvider implements PaymentProvider {
     if (p?.checkoutId !== `mock_${order.id}`) return { ok: false, reason: "Unknown checkout" };
     return { ok: true, ref: `mockpay_${Date.now()}` };
   }
+  async refund(): Promise<{ id: string; status: string }> {
+    return { id: `mockrfnd_${Date.now()}`, status: "processed" };
+  }
 }
 
 /** Production with no keys: refuse to sell rather than give cards away. */
@@ -49,6 +54,9 @@ export class NoPaymentProvider implements PaymentProvider {
   }
   async verify(): Promise<VerifyResult> {
     return { ok: false, reason: "Payments are not set up yet." };
+  }
+  async refund(): Promise<{ id: string; status: string }> {
+    throw Object.assign(new Error("Payments are not set up yet."), { status: 503 });
   }
 }
 
@@ -96,6 +104,14 @@ export class RazorpayProvider implements PaymentProvider {
     if (pay.order_id !== orderId || pay.amount !== order.amount) return { ok: false, reason: "Payment amount didn't match" };
     if (pay.status !== "captured" && pay.status !== "authorized") return { ok: false, reason: `Payment is ${pay.status}` };
     return { ok: true, ref: paymentId };
+  }
+  /** Docs: razorpay.com/docs/api/refunds/create-normal */
+  async refund(order: Order, amount: number): Promise<{ id: string; status: string }> {
+    if (!order.paymentId) throw new Error("This order has no payment to refund.");
+    const r = await this.call<{ id: string; status: string }>("POST", `/payments/${encodeURIComponent(order.paymentId)}/refund`, {
+      amount, speed: "normal", notes: { order_id: order.id }, receipt: `refund_${order.id}`,
+    });
+    return { id: r.id, status: r.status };
   }
 }
 

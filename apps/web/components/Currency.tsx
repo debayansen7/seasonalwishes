@@ -18,6 +18,8 @@ export function PricingProvider({ children }: { children: React.ReactNode }) {
   return <Ctx.Provider value={v}>{children}</Ctx.Provider>;
 }
 
-export function Price({ tier = "name", className = "" }: { tier?: Tier; className?: string }) {
-  return <span className={className}>{usePricing().labels[tier]}</span>;
+/** Site-wide price, or this card's own price when it has one (admin > Products). */
+export function Price({ tier = "name", className = "", paise }: { tier?: Tier; className?: string; paise?: number | null }) {
+  const site = usePricing().labels[tier];
+  return <span className={className}>{paise ? `₹${(paise / 100).toLocaleString("en-IN")}` : site}</span>;
 }

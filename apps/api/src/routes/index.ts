@@ -7,8 +7,12 @@ import { newId } from "../ids.js";
 import type { EmailProvider } from "../providers/email.js";
 import { hmacHex, safeEq, type PaymentProvider } from "../providers/payment.js";
 import type { DiskPhotoStorage } from "../providers/photos.js";
+import type { EventStore } from "../store/eventLog.js";
 import { storageKind, type Store } from "../store/store.js";
-import type { Order, Signup } from "../types.js";
+import type { Favourite, Order, Rating, Signup } from "../types.js";
+import { insights } from "./insights.js";
+import type { Catalog } from "../products.js";
+import { products } from "./products.js";
 import { orderSchema, signupSchema } from "../validate.js";
 
 interface Deps {
@@ -17,6 +21,10 @@ interface Deps {
   email: EmailProvider;
   payments: PaymentProvider;
   photos: DiskPhotoStorage;
+  events: EventStore;
+  ratings: Store<Rating>;
+  favourites: Store<Favourite>;
+  catalog: Catalog;
 }
 
 const wrap =
@@ -63,8 +71,8 @@ export function routes(d: Deps) {
   const now = () => new Date().toISOString();
 
   const markPaid = async (o: Order, paymentId: string) => {
-    if (o.status === "paid") return o;
-    const paid: Order = { ...o, status: "paid", paymentId, paidAt: now() };
+    if (o.status === "paid" || o.status === "refunded") return o;
+    const paid: Order = { ...o, status: "paid", paymentId, paidAt: now(), failReason: null };
     await d.orders.put(paid);
     d.email.sendOrderReceipt(o.email, paid, { cardUrl: `${config.siteUrl}/w/${o.id}`, orderUrl: `${config.siteUrl}/order/${o.id}`, cardName: CARDS[o.cardId]?.name ?? "Your card" }).catch((e) => console.error("[email] receipt failed", e));
     return paid;
@@ -82,15 +90,34 @@ export function routes(d: Deps) {
       if (!Buffer.isBuffer(raw) || !safeEq(hmacHex(secret, raw), sig)) return res.status(400).json({ error: "bad_signature" });
       const ev = JSON.parse(raw.toString("utf8"));
       const pay = ev?.payload?.payment?.entity;
+      const rf = ev?.payload?.refund?.entity;
       if ((ev.event === "payment.captured" || ev.event === "order.paid") && pay?.order_id) {
         const o = await d.orders.find((x) => x.providerRef === pay.order_id);
         if (o && pay.amount === o.amount) await markPaid(o, pay.id);
+      } else if (ev.event === "payment.failed" && pay?.order_id) {
+        // A failed try: the buyer can try again on the same order, and a later success still marks it paid.
+        const o = await d.orders.find((x) => x.providerRef === pay.order_id);
+        if (o && (o.status === "pending" || o.status === "failed"))
+          await d.orders.put({ ...o, status: "failed", failReason: String(pay.error_description ?? pay.error_reason ?? "Payment failed").slice(0, 200) });
+      } else if (ev.event?.startsWith("refund.") && rf?.payment_id) {
+        // Refunds made from the admin page or the Razorpay dashboard.
+        const o = await d.orders.find((x) => x.paymentId === rf.payment_id);
+        const mine = o?.refund && o.refund.id === rf.id ? o.refund : null;
+        if (o && rf.status !== "failed")
+          await d.orders.put({ ...o, status: "refunded", refund: { id: rf.id, amount: rf.amount, status: rf.status, at: now(), by: mine?.by ?? "razorpay" } });
+        else if (o && mine) await d.orders.put({ ...o, status: "paid", refund: { ...mine, status: "failed", at: now() } });
       }
       res.json({ ok: true });
     }),
   );
 
   r.use(express.json({ limit: "2.5mb" }));
+
+  // Card catalog (public) and admin > Products.
+  r.use(products(d.catalog));
+
+  // Card views/opens/shares, the public card poll and the admin stats.
+  r.use(insights({ orders: d.orders, signups: d.signups, payments: d.payments, extraTables: () => productTable(d.catalog), events: d.events, ratings: d.ratings, favourites: d.favourites }));
 
   r.get("/health", async (_req, res) => {
     let storage = storageKind();
@@ -127,11 +154,12 @@ export function routes(d: Deps) {
     limit(10, 60_000),
     wrap(async (req, res) => {
       const body = orderSchema.parse(req.body);
-      const tier = TIERS[body.tier];
+      // Price set for this card in admin > Products, else the site-wide price.
+      const amount = await d.catalog.price(body.cardId, body.tier);
       const id = newId();
       const photo = body.tier === "photo" && body.photo ? await d.photos.save(id, body.photo) : null;
       const order: Order = {
-        id, cardId: body.cardId, tier: body.tier, currency: "INR", amount: tier.amount, email: body.email,
+        id, cardId: body.cardId, tier: body.tier, currency: "INR", amount, email: body.email,
         personalization: body.personalization, photo, status: "pending", provider: d.payments.name,
         providerRef: null, paymentId: null, createdAt: now(), paidAt: null,
       };
@@ -204,3 +232,14 @@ export function routes(d: Deps) {
 }
 
 export { CARDS };
+
+/** Products sheet for the admin export. */
+async function productTable(catalog: Catalog) {
+  const all = await catalog.all();
+  return {
+    products: {
+      header: ["id", "name", "festival", "status", "photo_slot", "price_name_inr", "price_photo_inr", "reveal", "message", "sort", "created", "updated"],
+      rows: all.map((p) => [p.id, p.name, p.occasion, p.status, p.photo ? "yes" : "no", (p.prices.name ?? TIERS.name.amount) / 100, p.photo ? (p.prices.photo ?? TIERS.photo.amount) / 100 : "", p.reveal, p.message, p.sort, p.createdAt, p.updatedAt]),
+    },
+  };
+}

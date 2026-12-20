@@ -17,7 +17,7 @@ export interface Signup {
   updatedAt: string;
 }
 
-export type OrderStatus = "pending" | "paid" | "failed";
+export type OrderStatus = "pending" | "paid" | "failed" | "refunded";
 
 export interface Order {
   id: string;
@@ -37,4 +37,27 @@ export interface Order {
   paymentId: string | null;
   createdAt: string;
   paidAt: string | null;
+  /** Last failed payment attempt (Razorpay payment.failed), so the admin can see why. */
+  failReason?: string | null;
+  refund?: { id: string; amount: number; status: string; at: string; by: "admin" | "razorpay" } | null;
+}
+
+/** One device's star rating for one card (id = `${device}:${cardId}`). */
+export interface Rating {
+  id: string;
+  cardId: string;
+  device: string;
+  stars: number;
+  country: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** One device's favourite card in the poll (id = device). */
+export interface Favourite {
+  id: string;
+  cardId: string;
+  country: string | null;
+  createdAt: string;
+  updatedAt: string;
 }

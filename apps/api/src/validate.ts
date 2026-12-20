@@ -4,7 +4,7 @@ import { CARDS } from "./cards.js";
 const clean = (max: number) =>
   z.string().trim().max(max).transform((s) => s.replace(/[\u0000-\u001f\u007f<>]/g, ""));
 
-export const cardIdSchema = z.string().refine((s) => Object.hasOwn(CARDS, s), "Unknown card");
+export const cardIdSchema = z.string().refine((s) => Object.hasOwn(CARDS, s) && CARDS[s].live, "Unknown card");
 
 export const personalizationSchema = z.object({
   to: clean(24).default(""),

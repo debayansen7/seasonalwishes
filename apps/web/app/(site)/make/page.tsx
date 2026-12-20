@@ -1,3 +1,6 @@
 import { redirect } from "next/navigation";
-import { DEFAULT_CARD_ID } from "@/lib/catalog";
-export default function Page() { redirect(`/make/${DEFAULT_CARD_ID}`); }
+import { defaultCardId } from "@/lib/catalog";
+import { loadCatalog } from "@/lib/catalog.server";
+
+export const dynamic = "force-dynamic";
+export default async function Page() { await loadCatalog(); redirect(`/make/${defaultCardId()}`); }
