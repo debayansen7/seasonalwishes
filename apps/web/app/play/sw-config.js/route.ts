@@ -5,7 +5,7 @@ import { SETTINGS } from "@/lib/settings";
 const HIDE_PAID = `(function(){var s=document.createElement("style");s.textContent='a[href^="/make"]{display:none!important}';(document.head||document.documentElement).appendChild(s)})();`;
 export const dynamic = "force-dynamic";
 export function GET() {
-  const id = (process.env.NEXT_PUBLIC_GA_ID ?? process.env.GA_ID ?? "").replace(/[^A-Z0-9-]/gi, "");
+  const id = (process.env.NEXT_PUBLIC_GA_ID || process.env.GA_ID || SETTINGS.gaId).replace(/[^A-Z0-9-]/gi, "");
   const js = (id ? `window.SW_GA_ID=${JSON.stringify(id)};` : "") + (SETTINGS.paidOpen ? "" : HIDE_PAID);
   return new Response(js, {
     headers: { "content-type": "application/javascript; charset=utf-8", "cache-control": "public, max-age=300" },

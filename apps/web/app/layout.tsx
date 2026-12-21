@@ -7,6 +7,7 @@ import { PricingProvider } from "@/components/Currency";
 import { loadCatalog } from "@/lib/catalog.server";
 import { SeasonProvider } from "@/components/Season";
 import { ToastProvider } from "@/components/Toast";
+import { SETTINGS } from "@/lib/settings";
 import { seasonBootScript, seasonForDate, seasonVars } from "@/lib/seasons";
 
 export const metadata: Metadata = {
@@ -27,7 +28,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#141a4d" };
 
-const GA = process.env.NEXT_PUBLIC_GA_ID;
+const GA = process.env.NEXT_PUBLIC_GA_ID || SETTINGS.gaId;
 
 // Cards come from admin > Products, so pages render per request (a cheap in-process read).
 export const dynamic = "force-dynamic";
