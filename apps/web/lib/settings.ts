@@ -8,7 +8,7 @@ export const SETTINGS = {
   /** Google Analytics 4 measurement ID (public, not a secret). NEXT_PUBLIC_GA_ID overrides it. */
   gaId: "G-SL0X0B95JL",
   /** Paid personalisation (₹99 / ₹199). Off until Razorpay approves the account: hides every Personalise button and closes /make. */
-  paidOpen: false,
+  paidOpen: true,
   /** Shown on the legal and contact pages (needed for Razorpay). */
   operator: {
     name: "Debayan Sen",
