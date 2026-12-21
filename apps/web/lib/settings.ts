@@ -3,7 +3,7 @@ export const SETTINGS = {
   /** Fallback price labels if the API can't be reached. The API (apps/api/src/config.ts) is the source of truth. */
   prices: { name: "₹99", photo: "₹199" } as Record<Tier, string>,
   siteName: "SeasonalWishes",
-  instagram: "https://instagram.com/",
+  instagram: "https://instagram.com/seasonalwishes.india",
   contactEmail: "seasonalwishesadmin@gmail.com",
   /** Google Analytics 4 measurement ID (public, not a secret). NEXT_PUBLIC_GA_ID overrides it. */
   gaId: "G-SL0X0B95JL",
