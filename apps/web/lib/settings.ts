@@ -5,6 +5,13 @@ export const SETTINGS = {
   siteName: "SeasonalWishes",
   instagram: "https://instagram.com/",
   contactEmail: "seasonalwishesadmin@gmail.com",
+  /** Shown on the legal and contact pages (needed for Razorpay). */
+  operator: {
+    name: "Debayan Sen",
+    phone: "+91 90736 66374",
+    phoneTel: "+919073666374",
+    address: "AE302, Sector-1, Salt Lake, Kolkata 700064, West Bengal, India",
+  },
 };
 
 export type Tier = "name" | "photo";
