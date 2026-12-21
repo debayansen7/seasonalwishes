@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { SETTINGS } from "@/lib/settings";
 import { getCard, thumbUrl } from "@/lib/catalog";
 
 const FEATURED = ["winter-village", "frosted-window", "midnight-city"];
@@ -31,7 +32,7 @@ function Globe({ season }: { season: SeasonId }) {
       <div aria-hidden className="spin-rev absolute size-[340px] rounded-full border-[3px] border-dashed border-s opacity-50 md:size-[560px]" />
       <Sticker className="left-2 top-2.5 -rotate-6 bg-white text-d md:left-0 md:top-10"><span className="block text-xl md:text-[28px]">₹0</span><small>to send, always</small></Sticker>
       <Sticker className="right-2 top-11 rotate-[5deg] bg-t text-white md:right-0 md:top-[90px]">Tap to open<small>then tap for sparkles</small></Sticker>
-      <Sticker className="bottom-11 left-2 rotate-[4deg] bg-s text-white md:bottom-[70px] md:left-2.5">Add a photo<small>for <Price tier="photo" /></small></Sticker>
+      {SETTINGS.paidOpen && <Sticker className="bottom-11 left-2 rotate-[4deg] bg-s text-white md:bottom-[70px] md:left-2.5">Add a photo<small>for <Price tier="photo" /></small></Sticker>}
       <Link href="/cards" className="relative z-[2] block w-[270px] md:w-[440px]" aria-label={`${s.name} snow globe. Browse cards`}>
         <div className="gloss relative aspect-square overflow-hidden rounded-full border-[6px] border-white/85 shadow-[inset_0_0_60px_rgba(255,255,255,.5),0_30px_60px_color-mix(in_srgb,var(--p),transparent_70%)]">
           <Scene season={season} className="saturate-[1.15]" />
@@ -73,11 +74,11 @@ export default function Home() {
           <span className="inline-block -rotate-2 rounded-full bg-a px-4 py-1.5 text-base font-extrabold text-d">{s.eyebrow}</span>
           <h1 className="my-5 text-[56px] leading-[.92] md:text-[80px] lg:text-[96px]">{s.h1[0]} <span className="hl">{s.h1[1]}</span></h1>
           <p className="max-w-[520px] text-lg leading-normal opacity-85 md:text-[21px]">
-            Animated greeting cards for every festival and everyone you love, from Dadi to your bestie. Free on WhatsApp. Add their name for <Price className="font-extrabold" />.
+            Animated greeting cards for every festival and everyone you love, from Dadi to your bestie. Free on WhatsApp.{SETTINGS.paidOpen && <> Add their name for <Price className="font-extrabold" />.</>}
           </p>
           <div className="my-7 flex flex-wrap gap-4 [&>*]:w-full sm:[&>*]:w-auto">
             <Link href="/cards" className="btn-wa">Send free on WhatsApp</Link>
-            <Link href="/make" className="btn-ghost">Add their name · ₹99</Link>
+            {SETTINGS.paidOpen && <Link href="/make" className="btn-ghost">Add their name · ₹99</Link>}
           </div>
           <div className="flex items-center gap-3.5 text-base font-bold">
             <div className="flex [&>*]:-ml-3 [&>*]:border-[3px] [&>*]:border-bg">
@@ -194,7 +195,9 @@ export default function Home() {
                   <div className={`font-display text-[44px] leading-none font-extrabold md:text-[60px] ${paid ? "text-a" : "text-p"}`}>{paid ? <Price /> : "₹0"}{paid && <span className="ml-2 align-middle text-lg font-bold opacity-90">· <Price tier="photo" /> with photo</span>}</div>
                   <ul className="mt-2">{(paid ? ["Their name & your message", "Your photo on photo cards", "A private link, just for them"] : ["Interactive card", "WhatsApp & Instagram", "Says “for you”"]).map((x) => (
                     <li key={x} className="py-1 font-semibold"><span className={`mr-2 font-extrabold ${paid ? "text-a" : "text-p"}`}>✓</span>{x}</li>))}</ul>
-                  <Link href={paid ? "/make" : "/cards"} className={`${paid ? "btn-primary" : "btn-wa"} mt-4 min-h-11 px-5 text-[15px]`}>{paid ? "Personalise" : "Send free"}</Link>
+                  {paid && !SETTINGS.paidOpen
+                    ? <span className="btn-primary mt-4 min-h-11 cursor-default px-5 text-[15px] opacity-70" aria-disabled="true">Coming soon</span>
+                    : <Link href={paid ? "/make" : "/cards"} className={`${paid ? "btn-primary" : "btn-wa"} mt-4 min-h-11 px-5 text-[15px]`}>{paid ? "Personalise" : "Send free"}</Link>}
                 </div>
               </div>
             ))}
@@ -208,7 +211,9 @@ export default function Home() {
             <div>
               <h2 className="text-[42px] md:text-[64px]">Aapka chehra,<br /><span className="text-a">their festival.</span></h2>
               <p className="mb-6 mt-4 text-lg leading-normal opacity-95 md:text-xl">Add your photo and star in the card. It shows only on the private link you send.</p>
-              <Link href="/make/frosted-window?photo=1" className="btn-ghost">Try with your photo</Link>
+              {SETTINGS.paidOpen
+                ? <Link href="/make/frosted-window?photo=1" className="btn-ghost">Try with your photo</Link>
+                : <span className="btn-ghost cursor-default opacity-80" aria-disabled="true">Coming soon</span>}
             </div>
             <div className="flex items-center justify-center gap-4">
               <div className="aspect-[4/5] w-[44%] -rotate-3 overflow-hidden rounded-[22px] border-[6px] border-white"

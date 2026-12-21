@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { SETTINGS } from "@/lib/settings";
 import { useState } from "react";
 import { CARDS, getCard, occasionName, playUrl } from "@/lib/catalog";
 import CardFrame from "./CardFrame";
@@ -29,12 +30,16 @@ export default function CardDetail({ id }: { id: string }) {
           <p className="mt-3 text-lg text-muted">“{card.message}”</p>
           <div className="mt-8 grid max-w-sm gap-3">
             <button className="btn-wa" onClick={() => setOpen(true)}>Send free</button>
-            <Link href={`/make/${card.id}`} className="btn-primary">
-              Add their name · <Price paise={card.prices?.name} />
-            </Link>
-            {card.photo && <Link href={`/make/${card.id}?photo=1`} className="btn-ghost">Add a photo too · <Price tier="photo" paise={card.prices?.photo} /></Link>}
+            {SETTINGS.paidOpen && <>
+              <Link href={`/make/${card.id}`} className="btn-primary">
+                Add their name · <Price paise={card.prices?.name} />
+              </Link>
+              {card.photo && <Link href={`/make/${card.id}?photo=1`} className="btn-ghost">Add a photo too · <Price tier="photo" paise={card.prices?.photo} /></Link>}
+            </>}
           </div>
-          <p className="mt-3 text-sm text-muted">Free cards say “for you”. Personalised cards show their name, your message{card.photo ? " and your photo" : ""}.</p>
+          {SETTINGS.paidOpen
+            ? <p className="mt-3 text-sm text-muted">Free cards say “for you”. Personalised cards show their name, your message{card.photo ? " and your photo" : ""}.</p>
+            : <p className="mt-3 text-sm text-muted">Cards with their name and your photo are coming soon.</p>}
         </div>
       </div>
       {more.length > 0 && (

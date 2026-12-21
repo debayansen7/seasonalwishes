@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SETTINGS } from "@/lib/settings";
 import { SeasonSwitch } from "./Season";
 
 export function Logo({ light = false }: { light?: boolean }) {
@@ -20,7 +21,7 @@ export default function Header() {
           <SeasonSwitch className="hidden md:flex" />
           <nav className="flex items-center gap-1 md:ml-4">
             <Link href="/cards" className="hidden min-h-11 items-center rounded-full px-3 font-bold hover:bg-bg2 lg:inline-flex">Cards</Link>
-            <Link href="/make" className="hidden min-h-11 items-center rounded-full px-3 font-bold hover:bg-bg2 lg:inline-flex">Personalise</Link>
+            {SETTINGS.paidOpen && <Link href="/make" className="hidden min-h-11 items-center rounded-full px-3 font-bold hover:bg-bg2 lg:inline-flex">Personalise</Link>}
             <Link href="/cards" className="btn-wa min-h-10 px-5 text-[15px]">Send free</Link>
           </nav>
         </div>

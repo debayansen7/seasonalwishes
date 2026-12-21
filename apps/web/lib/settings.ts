@@ -5,6 +5,8 @@ export const SETTINGS = {
   siteName: "SeasonalWishes",
   instagram: "https://instagram.com/",
   contactEmail: "seasonalwishesadmin@gmail.com",
+  /** Paid personalisation (₹99 / ₹199). Off until Razorpay approves the account: hides every Personalise button and closes /make. */
+  paidOpen: false,
   /** Shown on the legal and contact pages (needed for Razorpay). */
   operator: {
     name: "Debayan Sen",
