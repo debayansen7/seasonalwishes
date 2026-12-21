@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { SETTINGS } from "@/lib/settings";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { downloadUrl, getCard, playUrl } from "@/lib/catalog";
@@ -76,7 +77,7 @@ export default function ShareSheet({ open, onClose, cardId, orderId, to }: Props
               <button className="underline" onClick={() => { prefs.setEmail(null); setEmail(null); }}>change</button>
             </p>
           )}
-          {!orderId && (
+          {!orderId && SETTINGS.paidOpen && (
             <Link href={`/make/${cardId}`} className="text-sm font-bold text-p underline-offset-4 hover:underline">
               Want their name on it? Personalise it →
             </Link>

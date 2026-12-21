@@ -57,7 +57,14 @@ export const SEASONS: Record<SeasonId, Season> = {
 };
 
 /** Season for a date: Dec–Feb winter, Mar–May spring, Jun–Aug summer, Sep–Nov autumn. */
+/**
+ * Lock the site to one season (no switcher, no ?season=, no saved choice). Set to null to bring back
+ * the four seasonal skins and the switcher. Winter only for launch: only winter cards exist so far.
+ */
+export const ONLY_SEASON: SeasonId | null = "winter";
+
 export function seasonForDate(d = new Date()): SeasonId {
+  if (ONLY_SEASON) return ONLY_SEASON;
   const m = d.getMonth();
   return m === 11 || m < 2 ? "winter" : m < 5 ? "spring" : m < 8 ? "summer" : "autumn";
 }
@@ -74,5 +81,5 @@ export function seasonVars(id: SeasonId): string {
  */
 export function seasonBootScript(): string {
   const vars = Object.fromEntries(SEASON_ORDER.map((s) => [s, seasonVars(s)]));
-  return `(function(){try{var V=${JSON.stringify(vars)};var q=new URLSearchParams(location.search).get('season');var s=V[q]?q:null;if(!s){var k=localStorage.getItem('sw.season');if(V[k])s=k}if(!s){var m=new Date().getMonth();s=(m==11||m<2)?'winter':(m<5)?'spring':(m<8)?'summer':'autumn'}var r=document.documentElement;r.dataset.season=s;r.setAttribute('style',V[s])}catch(e){}})()`;
+  return `(function(){try{var V=${JSON.stringify(vars)};var q=new URLSearchParams(location.search).get('season');var s=${JSON.stringify(ONLY_SEASON)}||(V[q]?q:null);if(!s){var k=localStorage.getItem('sw.season');if(V[k])s=k}if(!s){var m=new Date().getMonth();s=(m==11||m<2)?'winter':(m<5)?'spring':(m<8)?'summer':'autumn'}var r=document.documentElement;r.dataset.season=s;r.setAttribute('style',V[s])}catch(e){}})()`;
 }

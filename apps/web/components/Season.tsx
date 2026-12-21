@@ -1,7 +1,7 @@
 "use client";
 import { createContext, useContext, useEffect, useId, useState } from "react";
 import { sceneSvg } from "@/lib/scenes";
-import { SEASONS, SEASON_ORDER, seasonForDate, seasonVars, type SeasonId } from "@/lib/seasons";
+import { ONLY_SEASON, SEASONS, SEASON_ORDER, seasonForDate, seasonVars, type SeasonId } from "@/lib/seasons";
 
 interface Value { season: SeasonId; current: SeasonId; setSeason: (s: SeasonId) => void }
 const Ctx = createContext<Value>({ season: "winter", current: "winter", setSeason: () => {} });
@@ -31,6 +31,7 @@ export function SeasonProvider({ initial, children }: { initial: SeasonId; child
 
 export function SeasonSwitch({ className = "" }: { className?: string }) {
   const { season, setSeason } = useSeason();
+  if (ONLY_SEASON) return null; // locked to one season: hide the switcher
   return (
     <div role="group" aria-label="Season" className={`flex rounded-full bg-white p-1 shadow-[0_6px_20px_rgba(0,0,0,.06)] ${className}`}>
       {SEASON_ORDER.map((s) => (
