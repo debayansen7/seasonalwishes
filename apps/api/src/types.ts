@@ -12,6 +12,8 @@ export interface Signup {
   marketingConsent: boolean;
   consentAt: string | null;
   firstCardId: string;
+  /** Where they signed up: download (free image), after_send (after sending a card), card_end (end of a received card). */
+  source?: string;
   country: string | null;
   createdAt: string;
   updatedAt: string;

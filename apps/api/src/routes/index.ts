@@ -139,11 +139,12 @@ export function routes(d: Deps) {
       const existing = await d.signups.find((s) => s.email === body.email);
       const signup: Signup = existing
         ? { ...existing, marketingConsent: existing.marketingConsent || body.marketingConsent, consentAt: existing.consentAt ?? (body.marketingConsent ? t : null), updatedAt: t }
-        : { id: newId(), email: body.email, marketingConsent: body.marketingConsent, consentAt: body.marketingConsent ? t : null, firstCardId: body.cardId, country: country(req), createdAt: t, updatedAt: t };
+        : { id: newId(), email: body.email, marketingConsent: body.marketingConsent, consentAt: body.marketingConsent ? t : null, firstCardId: body.cardId, source: body.source, country: country(req), createdAt: t, updatedAt: t };
       await d.signups.put(signup);
+      // Only the free download emails the card link. The New Year sign-ups get nothing until we send that update.
       Promise.all([
         d.email.upsertContact(signup),
-        d.email.sendFreeCard(signup.email, { cardId: body.cardId, cardName: CARDS[body.cardId]?.name ?? "Your card", cardUrl: `${config.siteUrl}/make/${body.cardId}`, shareUrl: `${config.siteUrl}/play/${body.cardId}.html` }),
+        body.source !== "download" ? Promise.resolve() : d.email.sendFreeCard(signup.email, { cardId: body.cardId, cardName: CARDS[body.cardId]?.name ?? "Your card", cardUrl: `${config.siteUrl}/make/${body.cardId}`, shareUrl: `${config.siteUrl}/play/${body.cardId}.html` }),
       ]).catch((e) => console.error("[email] failed", e));
       res.status(existing ? 200 : 201).json({ ok: true });
     }),

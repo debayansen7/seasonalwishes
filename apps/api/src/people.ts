@@ -9,7 +9,7 @@ interface Listable<T> { list(): Promise<T[]> }
 export interface FreeSendRow { id: string; cardId: string; fromName: string; phone: string; optIn: boolean; consentAt: string | null; country: string | null; createdAt: string }
 
 export interface Contact {
-  source: "Free download" | "Free send";
+  source: string;
   name: string;
   email: string;
   phone: string;
@@ -50,10 +50,12 @@ export interface OrderRow {
 const cardName = (id: string) => CARDS[id]?.name ?? id;
 
 /** Customer lists for the admin page, read through the same stores the site writes to. */
+const SIGNUP_SOURCE: Record<string, string> = { download: "Free download", after_send: "New Year list (after sending)", card_end: "New Year list (card they got)", site_button: "New cards list (website button)" };
+
 export async function contacts(signupStore: Listable<Signup>, sendStore?: Listable<FreeSendRow>): Promise<Contact[]> {
   const [signups, sends] = await Promise.all([signupStore.list(), sendStore ? sendStore.list() : Promise.resolve([])]);
   const rows: Contact[] = [
-    ...signups.map((s): Contact => ({ source: "Free download", name: "", email: s.email, phone: "", optedIn: !!s.marketingConsent, consentAt: s.consentAt, card: cardName(s.firstCardId), country: s.country ?? "", date: s.createdAt })),
+    ...signups.map((s): Contact => ({ source: SIGNUP_SOURCE[s.source ?? "download"] ?? "Free download", name: "", email: s.email, phone: "", optedIn: !!s.marketingConsent, consentAt: s.consentAt, card: cardName(s.firstCardId), country: s.country ?? "", date: s.createdAt })),
     ...sends.map((s): Contact => ({ source: "Free send", name: s.fromName, email: "", phone: s.phone, optedIn: !!s.optIn, consentAt: s.consentAt, card: cardName(s.cardId), country: s.country ?? "", date: s.createdAt })),
   ];
   return rows.sort((a, b) => b.date.localeCompare(a.date));

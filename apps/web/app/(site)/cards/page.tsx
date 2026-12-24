@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import CardTile from "@/components/CardTile";
+import NotifyButton from "@/components/NotifyButton";
 import { CARDS, OCCASIONS } from "@/lib/catalog";
 import { loadCatalog } from "@/lib/catalog.server";
 
@@ -29,6 +30,7 @@ export default async function Cards({ searchParams }: { searchParams: Promise<{ 
       ) : (
         <p className="panel mt-6 p-8 text-center text-muted">Cards for this festival are on the way.</p>
       )}
+      <NotifyButton variant="panel" where="all_cards" />
     </section>
   );
 }
