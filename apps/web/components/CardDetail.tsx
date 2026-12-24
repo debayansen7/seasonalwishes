@@ -21,7 +21,7 @@ export default function CardDetail({ id }: { id: string }) {
       <div className="mt-3 grid gap-5 md:gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-center">
         {/* On phones the card swallows touches (it is the card's gesture), so keep it short enough that the
             page can still be scrolled beside it and the Send button shows without scrolling. */}
-        <div className="mx-auto w-full max-w-[min(380px,calc(50svh*9/16))] md:max-w-[380px]">
+        <div className="mx-auto w-full max-w-[min(380px,calc(55svh*9/16))] md:max-w-[380px]">
           <CardFrame key={key} src={playUrl(card.id, "mute")} title={`${card.name}, interactive card`} />
           <p className="mt-3 text-center text-sm text-muted">
             {card.reveal}. Tap ♫ for music.{" "}
