@@ -7,6 +7,8 @@ import CardFrame from "./CardFrame";
 import CardTile from "./CardTile";
 import { Price } from "./Currency";
 import ShareSheet from "./ShareSheet";
+import { Icon, waLink } from "./Social";
+import { track } from "@/lib/track";
 
 export default function CardDetail({ id }: { id: string }) {
   const card = getCard(id)!;
@@ -29,7 +31,7 @@ export default function CardDetail({ id }: { id: string }) {
           <h1 className="text-5xl sm:text-6xl">{card.name}</h1>
           <p className="mt-3 text-lg text-muted">“{card.message}”</p>
           <div className="mt-8 grid max-w-sm gap-3">
-            <button className="btn-wa" onClick={() => setOpen(true)}>Send free</button>
+            <button className="btn-wa" onClick={() => setOpen(true)}><Icon n="WhatsApp" className="h-6 w-6" />Send free on WhatsApp</button>
             {SETTINGS.paidOpen && <>
               <Link href={`/make/${card.id}`} className="btn-primary">
                 Add their name · <Price paise={card.prices?.name} />
@@ -40,6 +42,13 @@ export default function CardDetail({ id }: { id: string }) {
           {SETTINGS.paidOpen
             ? <p className="mt-3 text-sm text-muted">Free cards say “for you”. Personalised cards show their name, your message{card.photo ? " and your photo" : ""}.</p>
             : <p className="mt-3 text-sm text-muted">Cards with their name and your photo are coming soon.</p>}
+          {SETTINGS.whatsapp && (
+            <p className="mt-6 text-sm text-muted">
+              Questions about cards?{" "}
+              <a href={waLink()} target="_blank" rel="noopener" className="underline"
+                onClick={() => track("social_click", { network: "whatsapp", where: "card_help" })}>Message SeasonalWishes</a>
+            </p>
+          )}
         </div>
       </div>
       {more.length > 0 && (

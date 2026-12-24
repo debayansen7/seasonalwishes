@@ -59,7 +59,8 @@ export function ConnectList() {
 /** Floating WhatsApp button on site pages, hidden where a sticky pay bar sits (personalise) and in admin. */
 export function WhatsAppFab() {
   const path = usePathname() ?? "";
-  if (!SETTINGS.whatsapp || path.startsWith("/make") || path.startsWith("/admin")) return null;
+  // Only on help pages. Elsewhere people mistook this contact button for "share on WhatsApp".
+  if (!SETTINGS.whatsapp || !["/contact", "/faq"].some((p) => path === p || path.startsWith(p + "/"))) return null;
   return (
     <a href={waLink()} target="_blank" rel="noopener" aria-label="Chat on WhatsApp" title="Chat on WhatsApp"
       onClick={() => track("social_click", { network: "whatsapp", where: "fab" })}
