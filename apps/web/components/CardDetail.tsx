@@ -16,21 +16,23 @@ export default function CardDetail({ id }: { id: string }) {
   const [key, setKey] = useState(0);
   const more = CARDS.filter((c) => c.id !== id && c.occasion === card.occasion).slice(0, 4);
   return (
-    <section className="wrap py-8">
-      <Link href="/cards" className="text-sm text-muted hover:text-d">← All cards</Link>
-      <div className="mt-4 grid gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-center">
-        <div className="mx-auto w-full max-w-[380px]">
+    <section className="wrap py-4 md:py-8">
+      <Link href="/cards" className="btn-ghost min-h-11 px-5 text-base">← See all cards</Link>
+      <div className="mt-3 grid gap-5 md:gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-center">
+        {/* On phones the card swallows touches (it is the card's gesture), so keep it short enough that the
+            page can still be scrolled beside it and the Send button shows without scrolling. */}
+        <div className="mx-auto w-full max-w-[min(380px,calc(50svh*9/16))] md:max-w-[380px]">
           <CardFrame key={key} src={playUrl(card.id, "mute")} title={`${card.name}, interactive card`} />
           <p className="mt-3 text-center text-sm text-muted">
             {card.reveal}. Tap ♫ for music.{" "}
             <button className="font-bold underline" onClick={() => setKey((k) => k + 1)}>Replay</button>
           </p>
         </div>
-        <div>
-          <p className="kicker">{card.occasion === "newyear" ? "New Year 2027" : card.occasion === "christmas" ? "Christmas 2026" : occasionName(card.occasion)}</p>
-          <h1 className="text-5xl sm:text-6xl">{card.name}</h1>
-          <p className="mt-3 text-lg text-muted">“{card.message}”</p>
-          <div className="mt-8 grid max-w-sm gap-3">
+        <div className="flex flex-col">
+          <p className="kicker order-2 mt-8 md:order-none md:mt-0">{card.occasion === "newyear" ? "New Year 2027" : card.occasion === "christmas" ? "Christmas 2026" : occasionName(card.occasion)}</p>
+          <h1 className="order-3 text-5xl sm:text-6xl md:order-none">{card.name}</h1>
+          <p className="order-4 mt-3 text-lg text-muted md:order-none">“{card.message}”</p>
+          <div className="order-1 grid w-full gap-3 md:order-none md:mt-8 md:max-w-sm">
             <button className="btn-wa" onClick={() => setOpen(true)}><Icon n="WhatsApp" className="h-6 w-6" />Send free on WhatsApp</button>
             {SETTINGS.paidOpen && <>
               <Link href={`/make/${card.id}`} className="btn-primary">
@@ -38,17 +40,16 @@ export default function CardDetail({ id }: { id: string }) {
               </Link>
               {card.photo && <Link href={`/make/${card.id}?photo=1`} className="btn-ghost">Add a photo too · <Price tier="photo" paise={card.prices?.photo} /></Link>}
             </>}
+            {SETTINGS.whatsapp && (
+              <a href={waLink()} target="_blank" rel="noopener" className="btn-ghost"
+                onClick={() => track("social_click", { network: "whatsapp", where: "card_connect" })}>
+                <Icon n="WhatsApp" className="h-6 w-6 text-[#25D366]" />Connect with us
+              </a>
+            )}
           </div>
           {SETTINGS.paidOpen
-            ? <p className="mt-3 text-sm text-muted">Free cards say “for you”. Personalised cards show their name, your message{card.photo ? " and your photo" : ""}.</p>
-            : <p className="mt-3 text-sm text-muted">Cards with their name and your photo are coming soon.</p>}
-          {SETTINGS.whatsapp && (
-            <p className="mt-6 text-sm text-muted">
-              Questions about cards?{" "}
-              <a href={waLink()} target="_blank" rel="noopener" className="underline"
-                onClick={() => track("social_click", { network: "whatsapp", where: "card_help" })}>Message SeasonalWishes</a>
-            </p>
-          )}
+            ? <p className="order-5 mt-3 text-sm text-muted md:order-none">Free cards say “for you”. Personalised cards show their name, your message{card.photo ? " and your photo" : ""}.</p>
+            : <p className="order-5 mt-3 text-sm text-muted md:order-none">Cards with their name and your photo are coming soon.</p>}
         </div>
       </div>
       {more.length > 0 && (

@@ -14,7 +14,7 @@ export default function CardTile({ id }: { id: string }) {
       <div className="mt-3 px-1">
         <div className="flex items-start justify-between gap-2">
           <h3 className="text-lg leading-tight">{card.name}</h3>
-          <span className="shrink-0 rounded-full bg-p/10 px-2.5 py-1 text-xs font-bold text-p">{card.photo ? "Photo" : "Free"}</span>
+          <span className="shrink-0 rounded-full bg-p/10 px-2.5 py-1 text-xs font-bold text-p">Free</span>
         </div>
         <p className="text-sm text-muted">{OCCASIONS.find((o) => o.id === card.occasion)?.name} · {card.reveal}</p>
       </div>
