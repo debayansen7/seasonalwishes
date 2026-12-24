@@ -4,9 +4,15 @@ export const SETTINGS = {
   prices: { name: "₹99", photo: "₹199" } as Record<Tier, string>,
   siteName: "SeasonalWishes",
   instagram: "https://instagram.com/seasonalwishes.india",
+  /** Facebook page URL. Empty = no link shown. */
+  facebook: "https://www.facebook.com/profile.php?id=61598205531407",
+  /** YouTube channel URL. Empty = no link shown. */
+  youtube: "https://www.youtube.com/@SeasonalWishes",
+  /** WhatsApp Business number, digits only with country code (e.g. 919812345678). Empty = no chat link shown. */
+  whatsapp: "919073666374",
   contactEmail: "seasonalwishesadmin@gmail.com",
   /** Google Analytics 4 measurement ID (public, not a secret). NEXT_PUBLIC_GA_ID overrides it. */
-  gaId: "G-SL0X0B95JL",
+  gaId: "G-S4MJDX90E7",
   /** Paid personalisation (₹99 / ₹199). Off until Razorpay approves the account: hides every Personalise button and closes /make. */
   paidOpen: true,
   /** Shown on the legal and contact pages (needed for Razorpay). */
