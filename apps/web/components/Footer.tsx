@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { Logo } from "./Header";
-import { SETTINGS } from "@/lib/settings";
+import { SocialIcons } from "./Social";
 
-const links = [["Rate the cards", "/rate"], ["FAQ", "/faq"], ["Privacy", "/privacy"], ["Terms", "/terms"], ["Refunds", "/refunds"], ["Shipping", "/shipping"], ["Contact", "/contact"]];
+const links = [["Christmas wishes", "/wishes/christmas-wishes"], ["New Year wishes", "/wishes/new-year-wishes-2027"], ["Rate the cards", "/rate"], ["FAQ", "/faq"], ["Privacy", "/privacy"], ["Terms", "/terms"], ["Refunds", "/refunds"], ["Shipping", "/shipping"], ["Contact", "/contact"]];
 
 export default function Footer() {
   return (
@@ -11,10 +11,10 @@ export default function Footer() {
         <div>
           <Logo light />
           <p className="mt-1.5 opacity-75">Har tyohaar, ek card. Made in India.</p>
+          <div className="mt-4"><SocialIcons /></div>
         </div>
         <nav className="flex flex-wrap gap-x-5 gap-y-2 font-semibold opacity-85">
           {links.map(([l, h]) => <Link key={h} href={h} className="hover:text-a">{l}</Link>)}
-          <a href={SETTINGS.instagram} className="hover:text-a" rel="noopener">Instagram</a>
         </nav>
       </div>
     </footer>
