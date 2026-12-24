@@ -5,7 +5,7 @@
  * Every event also goes to this site's own server (POST /api/events) for the admin page at /admin.
  * Until the ID is set, nothing is sent; events are only logged to the browser console.
  */
-window.SW_GA_ID = window.SW_GA_ID || 'G-SL0X0B95JL';
+window.SW_GA_ID = window.SW_GA_ID || 'G-S4MJDX90E7';
 
 (function () {
   var q = new URLSearchParams(location.search);
