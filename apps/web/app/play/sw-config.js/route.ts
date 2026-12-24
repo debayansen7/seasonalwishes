@@ -22,7 +22,28 @@ var st=document.createElement('style');st.textContent='.cta{bottom:calc(3.4cqh +
 document.head.appendChild(st);
 var top=document.createElement('a');top.className='sw-top';top.target='_top';top.href='/cards?'+utm.replace('card_cta','card_top');top.textContent='See all cards \u2192';
 top.onclick=function(e){e.stopPropagation();if(window.swTrack)swTrack('more_cards_click',{where:'top'})};
-document.body.appendChild(top)}
+document.body.appendChild(top);
+nyBox(slug)}
+// Optional, after the card opens: "Get the New Year cards first". One email field, easy to close, never blocks the card.
+function nyBox(slug){var ls=function(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
+if(ls('sw.email')||ls('sw.nyClosed'))return;var card=document.querySelector('.card');if(!card)return;var shown=false;
+function show(){if(shown)return;shown=true;setTimeout(function(){
+var st=document.createElement('style');st.textContent='.sw-ny{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:9998;width:min(92vw,360px);box-sizing:border-box;background:#fff;color:#1b1b2f;border-radius:18px;padding:14px 14px 12px;box-shadow:0 10px 30px rgba(0,0,0,.35);font:14px/1.35 Inter,system-ui,sans-serif}'
++'.sw-ny b{display:block;font-size:15px;margin-right:28px}.sw-ny p{margin:2px 28px 10px 0;color:#5b5b70;font-size:13px}.sw-ny form{display:flex;gap:8px}'
++'.sw-ny input{flex:1;min-width:0;border:2px solid #e3e3ee;border-radius:12px;padding:10px;font:16px Inter,system-ui,sans-serif}'
++'.sw-ny button{border:0;border-radius:12px;background:#3d4ee8;color:#fff;font:700 14px Inter,system-ui,sans-serif;padding:0 14px;cursor:pointer}'
++'.sw-ny .x{position:absolute;top:6px;right:6px;width:34px;height:34px;padding:0;background:transparent;color:#5b5b70;font-size:22px}';
+document.head.appendChild(st);
+var d=document.createElement('div');d.className='sw-ny';d.setAttribute('role','dialog');d.setAttribute('aria-label','Get the New Year cards first');
+d.innerHTML='<button class="x" type="button" aria-label="Close">\u00d7</button><b>Get the New Year cards first</b><p>One email when they\u2019re out. Optional, unsubscribe anytime.</p><form novalidate><input type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" aria-label="Email"><button type="submit">Notify me</button></form>';
+['click','pointerdown','touchstart','mousedown'].forEach(function(t){d.addEventListener(t,function(e){e.stopPropagation()})});
+d.querySelector('.x').onclick=function(){ls('sw.nyClosed','1');d.remove();if(window.swTrack)swTrack('ny_box_dismiss',{where:'card_end'})};
+d.querySelector('form').onsubmit=function(e){e.preventDefault();var v=d.querySelector('input').value.trim().toLowerCase();
+if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(v)){d.querySelector('input').style.borderColor='#e11d48';return}
+fetch('/api/signups',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:v,marketingConsent:true,cardId:slug,source:'card_end'})}).catch(function(){});
+ls('sw.email',v);if(window.swTrack)swTrack('ny_signup',{where:'card_end'});d.innerHTML='<b style="margin:0">Done! We\u2019ll email you when the New Year cards are out.</b>';setTimeout(function(){d.remove()},3500)};
+document.body.appendChild(d);if(window.swTrack)swTrack('ny_box_shown',{where:'card_end'})},2500)}
+if(/revealed/.test(card.className))show();else new MutationObserver(function(m,o){if(/revealed/.test(card.className)){o.disconnect();show()}}).observe(card,{attributes:true,attributeFilter:['class']})}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go()})();`;
 }
 

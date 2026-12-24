@@ -6,6 +6,7 @@ import { api } from "@/lib/api";
 import { downloadUrl, getCard, playUrl } from "@/lib/catalog";
 import { prefs } from "@/lib/prefs";
 import { deviceId, track } from "@/lib/track";
+import NotifyBox from "./NotifyBox";
 import Sheet from "./Sheet";
 import { useToast } from "./Toast";
 
@@ -28,11 +29,13 @@ export default function ShareSheet({ open, onClose, cardId, orderId, to }: Props
   const [step, setStep] = useState<"share" | "email">("share");
   const [pending, setPending] = useState<Action | null>(null);
   const [canNative, setCanNative] = useState(false);
+  const [sent, setSent] = useState(false);
 
   useEffect(() => {
     if (!open) return;
     setEmail(prefs.email());
     setStep("share");
+    setSent(false);
     setCanNative(typeof navigator !== "undefined" && !!navigator.share);
   }, [open]);
 
@@ -45,6 +48,7 @@ export default function ShareSheet({ open, onClose, cardId, orderId, to }: Props
   async function run(a: Action) {
     if (a === "image" && !orderId && !prefs.email()) { setPending(a); setStep("email"); return; }
     track("card_share", { card_id: cardId, method: a, personalized: orderId ? "yes" : "no" });
+    if (a !== "image") setSent(true);
     try {
       if (a === "whatsapp") window.open(`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`, "_blank", "noopener");
       else if (a === "native") await navigator.share({ title: card.name, text, url }).catch(() => {});
@@ -71,6 +75,7 @@ export default function ShareSheet({ open, onClose, cardId, orderId, to }: Props
             <button className="btn-ghost" onClick={() => run("copy")}>Copy link</button>
             {!orderId && <button className="btn-ghost" onClick={() => run("image")}>Download image</button>}
           </div>
+          {!orderId && !email && <NotifyBox cardId={cardId} source="after_send" title={sent ? "Sent! Want the New Year cards first?" : "Get notified when new cards come out"} />}
           {email && !orderId && (
             <p className="text-sm text-muted">
               Signed up as {email}{" "}
@@ -124,3 +129,4 @@ function EmailStep({ cardId, onDone }: { cardId: string; onDone: (email: string)
     </form>
   );
 }
+
