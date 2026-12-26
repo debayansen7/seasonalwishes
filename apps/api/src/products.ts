@@ -53,6 +53,20 @@ export const SEED: Product[] = [
   seed(100, "utsav-new-year", "Naya Saal Mubarak", "newyear", "Drag the flame across the diyas", true, "May 2027 bring light, health and happiness to your whole family."),
 ];
 
+/** Cards added after launch (26 Dec New Year set). Each is written into the store once, only if its id is missing, so admin edits always win. */
+export const ADDED: Product[] = [
+  seed(1, "letter-from-home", "A Letter from Home", "newyear", "Tap the envelope to open it, tap again to read the letter", false, "Wherever you are this New Year, home is thinking of you. Happy New Year 2027!"),
+  seed(2, "cheers-to-2027", "Cheers to 2027", "newyear", "Pull the ribbon to pop the cork", false, "Here’s to more laughter, better days and the people who make them golden. Cheers to 2027!"),
+  seed(3, "door-to-2027", "The Door to 2027", "newyear", "Knock on the door", false, "A new door, a new year. May everything good be waiting on the other side. Happy New Year!"),
+  seed(4, "make-a-wish", "Make a Wish", "newyear", "Press and hold the star, make a wish", false, "Close your eyes and wish big. May every star in 2027 shine your way. Happy New Year!"),
+  seed(5, "golden-globe-2027", "A Golden 2027", "newyear", "Shake the gold glitter globe", false, "Shake off 2026 and let 2027 sparkle. Wishing you a dazzling New Year!"),
+  seed(6, "a-fresh-page", "A Fresh Page", "newyear", "Swipe the cover open", false, "A whole new year of blank pages. Write something beautiful. Happy New Year 2027!"),
+  seed(7, "family-to-yours", "From Our Family to Yours", "newyear", "Wipe the dust off the frame", true, "From all of us to all of you: a year full of togetherness. Happy New Year 2027!"),
+  seed(8, "light-up-our-home", "Light Up Our Home", "newyear", "Drag the flame across the diyas", false, "May every corner of your home glow with health, laughter and love this year. Happy New Year!"),
+  seed(9, "dinner-is-served", "Dinner Is Served", "newyear", "Tap each dish to lift the lid", false, "Here’s to more Sunday lunches, second helpings and full tables in 2027. Happy New Year, family!"),
+  seed(10, "blessings-for-2027", "Blessings for 2027", "newyear", "Press and hold the lamp", false, "May the elders’ blessings and the little ones’ laughter fill your home. Happy 2027!"),
+];
+
 const rupees = z.number().min(1).max(100000).transform((r) => Math.round(r * 100));
 export const productInput = z.object({
   name: z.string().trim().min(2).max(60),
@@ -117,6 +131,8 @@ export class Catalog {
     this.ready ??= (async () => {
       const rows = await this.store.list();
       if (!rows.length) for (const p of SEED) await this.store.put(p);
+      const have = new Set((rows.length ? rows : SEED).map((p) => p.id));
+      for (const p of ADDED) if (!have.has(p.id)) await this.store.put(p);
       await this.sync();
     })().catch((e) => { this.ready = null; throw e; });
     return this.ready;
