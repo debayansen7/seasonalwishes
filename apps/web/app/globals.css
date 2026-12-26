@@ -74,14 +74,28 @@ h1, h2, h3, h4 { @apply font-display font-extrabold; line-height: .98; letter-sp
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
 
-/* New Year skin: the home page goes black (deep at the top, lighter lower down) with gold and silver. */
-body:has(.ny-home) { background: #000; }
-body:has(.ny-home) header { background: rgba(0,0,0,.88); color: #eceef4; }
-body:has(.ny-home) header button, body:has(.ny-home) header nav a:not([class*=btn]) { color: #eceef4; }
-body:has(.ny-home) header .logo-day { display: none; }
-body:has(.ny-home) header .logo-night { display: block; }
-body:has(.ny-home) .toran { background: #000; }
-body:has(.ny-home) footer { background: #0b0b10; }
+/* New Year skin: every visitor page goes black (deep at the top, lighter lower down) with gold and silver.
+   The season's ink colour (--d) becomes silver, white panels become dark glass, gold stays gold.
+   Admin (.sw-admin) keeps the normal light look. */
+html[data-season=newyear] body:not(:has(.sw-admin)) {
+  --d: #eceef4; --bg: #0a0a0f; --bg2: #23232d; --p: #c8962e; --s: #9aa0b4; --a: #f5c451;
+  --color-surface: #17171f;
+  background: linear-gradient(180deg, #000 0, #07070b 700px, #15151c 70%, #24242d 100%) #0a0a0f;
+  color: #eceef4;
+}
+html[data-season=newyear] body:not(:has(.sw-admin)) :is(.bg-white, .panel, .chip, .field, .btn-ghost) { background-color: #17171f; }
+html[data-season=newyear] body:not(:has(.sw-admin)) :is(.bg-white\/95, .bg-white\/80) { background-color: rgba(23,23,31,.95); }
+html[data-season=newyear] body:not(:has(.sw-admin)) .chip:hover { background-color: #23232d; }
+html[data-season=newyear] body:not(:has(.sw-admin)) .chip-on { background-color: var(--p); }
+html[data-season=newyear] body:not(:has(.sw-admin)) :is(.panel, .chip, .field, .btn-ghost) { border: 1px solid rgba(255,255,255,.1); }
+html[data-season=newyear] body:not(:has(.sw-admin)) :is(.btn-gold, .bg-a, .chip-on, .btn-primary) { color: #14110a; }
+html[data-season=newyear] body:not(:has(.sw-admin)) header { background: rgba(0,0,0,.88); }
+html[data-season=newyear] body:not(:has(.sw-admin)) header .logo-day { display: none; }
+html[data-season=newyear] body:not(:has(.sw-admin)) header .logo-night { display: block; }
+html[data-season=newyear] body:not(:has(.sw-admin)) .toran { background: #000; }
+html[data-season=newyear] body:not(:has(.sw-admin)) footer { background: #050508; color: #eceef4; }
+html[data-season=newyear] body:not(:has(.sw-admin)) .ny-home { background: none; }
 @keyframes ny-tick { from { transform: scale(1.5); opacity: 0 } 30% { opacity: 1 } to { transform: scale(1); opacity: 1 } }
 .ny-tick { display: inline-block; animation: ny-tick .5s ease-out; }
 @media (prefers-reduced-motion: reduce) { .ny-tick { animation: none; } }
+html[data-season=newyear]:not(:has(.sw-admin)) { background: #000; }

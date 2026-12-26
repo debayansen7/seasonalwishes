@@ -2,6 +2,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Export, Products, CardOrder, BulkUpload, TrackedLinks } from "./AdminBackoffice";
 import { Logo } from "./Header";
+import { HomepageEditor } from "./AdminHomepage";
 
 interface Share { key: string; n: number; pct: number }
 interface CardStats {
@@ -46,7 +47,7 @@ export default function AdminDashboard() {
   const [err, setErr] = useState("");
   const [sort, setSort] = useState("views");
   const [geoCard, setGeoCard] = useState("all");
-  const [tab, setTab] = useState<"stats" | "orders" | "contacts" | "products" | "bulk" | "order" | "links" | "export">("stats");
+  const [tab, setTab] = useState<"stats" | "orders" | "contacts" | "products" | "bulk" | "order" | "home" | "links" | "export">("stats");
 
   useEffect(() => { fetch("/api/admin/session").then((r) => r.json()).then(setSession).catch(() => setErr("Can't reach the server.")); }, []);
 
@@ -75,10 +76,10 @@ export default function AdminDashboard() {
 
   const signOut = async () => { await fetch("/api/admin/logout", { method: "POST" }); setSession({ enabled: true, signedIn: false }); setStats(null); };
   const tabs = (
-    <nav className="mb-6 flex gap-1 border-b-2 border-d/10" aria-label="Admin sections">
-      {([["stats", "Card stats"], ["orders", "Orders"], ["contacts", "Customers"], ["products", "Products"], ["bulk", "Bulk upload"], ["order", "Card order"], ["links", "Tracked links"], ["export", "Export"]] as const).map(([k, l]) => (
+    <nav className="mb-6 flex gap-1 overflow-x-auto border-b-2 border-d/10" aria-label="Admin sections">
+      {([["stats", "Card stats"], ["orders", "Orders"], ["contacts", "Customers"], ["products", "Products"], ["bulk", "Bulk upload"], ["order", "Card order"], ["home", "Homepage"], ["links", "Tracked links"], ["export", "Export"]] as const).map(([k, l]) => (
         <button key={k} onClick={() => setTab(k)} aria-current={tab === k ? "page" : undefined}
-          className={`-mb-0.5 border-b-[3px] px-4 py-2.5 text-lg font-extrabold ${tab === k ? "border-p text-p" : "border-transparent text-muted hover:text-d"}`}>{l}</button>
+          className={`-mb-0.5 shrink-0 border-b-[3px] px-4 py-2.5 text-lg font-extrabold ${tab === k ? "border-p text-p" : "border-transparent text-muted hover:text-d"}`}>{l}</button>
       ))}
     </nav>
   );
@@ -88,6 +89,7 @@ export default function AdminDashboard() {
   if (tab === "products") return <Shell wide onSignOut={signOut}>{tabs}<Products onAuthLost={onAuthLost} /></Shell>;
   if (tab === "bulk") return <Shell wide onSignOut={signOut}>{tabs}<BulkUpload onAuthLost={onAuthLost} /></Shell>;
   if (tab === "order") return <Shell wide onSignOut={signOut}>{tabs}<CardOrder onAuthLost={onAuthLost} /></Shell>;
+  if (tab === "home") return <Shell wide onSignOut={signOut}>{tabs}<HomepageEditor onAuthLost={onAuthLost} /></Shell>;
   if (tab === "links") return <Shell wide onSignOut={signOut}>{tabs}<TrackedLinks onAuthLost={onAuthLost} /></Shell>;
   if (tab === "export") return <Shell wide onSignOut={signOut}>{tabs}<Export /></Shell>;
 
@@ -190,7 +192,7 @@ export default function AdminDashboard() {
 
 function Shell({ children, wide, onSignOut }: { children: React.ReactNode; wide?: boolean; onSignOut?: () => void }) {
   return (
-    <div className={`mx-auto w-full px-5 py-8 md:px-10 ${wide ? "max-w-[1400px]" : "max-w-md"}`}>
+    <div className={`sw-admin mx-auto w-full px-5 py-8 md:px-10 ${wide ? "max-w-[1400px]" : "max-w-md"}`}>
       <div className="mb-6 flex items-center gap-4">
         <Logo />
         <span className="rounded-full bg-d px-3 py-1 text-sm font-bold text-white">Admin</span>

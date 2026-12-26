@@ -5,6 +5,9 @@ import { SETTINGS } from "@/lib/settings";
 import { CARDS, thumbUrl } from "@/lib/catalog";
 import { Price } from "./Currency";
 import Fireworks from "./Fireworks";
+import NotifyButton from "./NotifyButton";
+import { FAQ } from "@/app/(site)/faq/data";
+import { DEFAULT_HOME, type HomeLayout, type SectionId } from "@/lib/homeLayout";
 
 /** Midnight, 1 January 2027, India time. `?countdown=15` on the page fakes "15 seconds to go" for a preview. */
 const MIDNIGHT = Date.parse("2027-01-01T00:00:00+05:30");
@@ -52,7 +55,7 @@ function Countdown({ left }: { left: number | null }) {
   );
 }
 
-export function NewYearHero() {
+export function NewYearHero({ hero = DEFAULT_HOME.hero }: { hero?: HomeLayout["hero"] }) {
   const left = useMidnight();
   const level = left === 0 ? 2 : left !== null && left <= 60_000 ? 1 : 0;
   return (
@@ -62,10 +65,10 @@ export function NewYearHero() {
         <div>
           <span className="inline-block rounded-full border border-[#f5c451]/60 px-4 py-1.5 text-base font-extrabold text-[#f5c451]">{left === 0 ? "It's 2027!" : "2027 is almost here"}</span>
           <h1 className="my-5 text-[58px] leading-[.95] text-white md:text-[88px]">
-            <span className={GOLD}>Happy New Year</span><br /><span className={`${SILVER}`}>{left === 0 ? "2027!" : "is coming."}</span>
+            <span className={GOLD}>{hero.title}</span>{(hero.sub || left === 0) && <><br /><span className={`${SILVER}`}>{left === 0 ? "2027!" : hero.sub}</span></>}
           </h1>
           <p className="max-w-[520px] text-lg leading-normal text-[#e6e7ee] md:text-[22px]">
-            Beat the midnight rush. Send your loved ones a New Year card that plays on their phone, no app needed. Free on WhatsApp.
+            {hero.line}
           </p>
           <div className="my-7"><Countdown left={left} /></div>
           <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
@@ -167,7 +170,7 @@ export function ComingNext() {
           <div className="mt-6 flex flex-wrap gap-2.5">
             {next.map(([f, d]) => <span key={f} className="rounded-full bg-white/12 px-4 py-2 text-base font-bold md:text-lg">{f} <span className="opacity-70">· {d}</span></span>)}
           </div>
-          <p className="mt-5 text-lg opacity-85">Tap the bell at the top to hear when the new cards are out.</p>
+          <div className="ny-notify max-w-[620px]"><NotifyButton variant="panel" where="home_next" /></div>
         </div>
       </div>
     </section>
@@ -190,15 +193,104 @@ function ForEveryone() {
   );
 }
 
+function Head({ k, title, hl, p }: { k: string; title: string; hl: string; p?: string }) {
+  return (
+    <div className="mx-auto mb-8 max-w-[780px] text-center md:mb-12">
+      <div className="kicker text-[#f5c451]">{k}</div>
+      <h2 className="mt-2.5 text-[40px] text-white md:text-[60px]">{title} <span className={GOLD}>{hl}</span></h2>
+      {p && <p className="mt-3 text-lg text-[#d9dbe3] md:text-xl">{p}</p>}
+    </div>
+  );
+}
+
+/** Free next to paid, so nobody thinks the paid extras are free. */
+function Pricing() {
+  const photoCard = CARDS.find((c) => c.occasion === "newyear" && c.photo)?.id;
+  const plans = [
+    { name: "Free", price: <>₹0</>, items: ["Any card, opens its own way", "Send on WhatsApp or copy the link", "No sign up"], cta: ["/cards?occasion=newyear", "Send free", "btn-wa"] },
+    { name: "Their name", price: <Price />, items: ["Their name on the card", "Your own message", "A private link just for them"], cta: ["/make", "Add their name", "btn-gold"] },
+    { name: "With a photo", price: <Price tier="photo" />, items: ["Everything in Their name", "Your photo inside the card", "On photo cards only"], cta: [photoCard ? `/make/${photoCard}?photo=1` : "/make", "Add a photo", "btn-gold"] },
+  ]; 
+  return (
+    <section className="pb-[60px] md:pb-[90px]">
+      <div className="wrap">
+        <Head k="Prices" title="Free, or" hl="make it personal." p="Sending is always free. Pay only if you want their name or your photo on it." />
+        <div className="mx-auto grid max-w-[1040px] gap-4 md:grid-cols-3 md:gap-5">
+          {plans.map((pl, i) => (
+            <div key={pl.name} className={`flex flex-col rounded-[26px] border p-6 text-white ${i === 0 ? "border-[#f5c451]/60 bg-white/[.09]" : "border-white/10 bg-white/[.06]"}`}>
+              <h3 className="text-[26px] leading-tight">{pl.name}</h3>
+              <div className={`mt-1 font-display text-[48px] leading-none font-extrabold ${GOLD}`}>{pl.price}</div>
+              <ul className="mt-4 flex-1 space-y-1.5 text-lg text-[#d9dbe3]">{pl.items.map((x) => <li key={x}><span className="mr-2 font-extrabold text-[#f5c451]">✓</span>{x}</li>)}</ul>
+              {i > 0 && !SETTINGS.paidOpen
+                ? <span className="btn mt-5 min-h-14 cursor-default border-2 border-white/30 text-lg text-white/70" aria-disabled="true">Coming soon</span>
+                : <Link href={pl.cta[0]} className={`${pl.cta[2]} mt-5 min-h-14 px-5 text-lg`}>{pl.cta[1]}</Link>}
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** The ₹199 photo card, shown with a real New Year photo card. */
+function PhotoCard() {
+  const card = CARDS.find((c) => c.occasion === "newyear" && c.photo);
+  if (!card || !SETTINGS.paidOpen) return null;
+  return (
+    <section className="pb-[60px] md:pb-[90px]">
+      <div className="wrap">
+        <div className="grid items-center gap-8 rounded-[30px] border border-[#f5c451]/30 bg-[linear-gradient(120deg,rgba(245,196,81,.14),rgba(255,255,255,.04))] px-6 py-9 text-white md:grid-cols-[1.2fr_1fr] md:rounded-[40px] md:px-12 md:py-12">
+          <div>
+            <div className="kicker text-[#f5c451]">Photo card</div>
+            <h2 className="mt-2 text-[40px] leading-[1.02] md:text-[58px]">Put your family <span className={GOLD}>in the card.</span></h2>
+            <p className="mt-4 text-lg text-[#d9dbe3] md:text-xl">Add one photo. It shows only on the private link you send, nowhere else. <Price tier="photo" /> for one card.</p>
+            <Link href={`/make/${card.id}?photo=1`} className="btn-gold mt-6 min-h-14 px-7 text-lg">Try with your photo</Link>
+          </div>
+          <Link href={`/cards/${card.id}`} className="mx-auto block w-[220px] rotate-2 md:w-[250px]" aria-label={`See ${card.name}`}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={thumbUrl(card.id)} alt={`${card.name} photo card`} loading="lazy" className="aspect-[9/16] w-full rounded-[22px] border-[5px] border-white/90 object-cover object-top shadow-[0_24px_50px_rgba(0,0,0,.45)]" />
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Questions() {
+  return (
+    <section className="pb-[60px] md:pb-[90px]">
+      <div className="wrap">
+        <Head k="Sawaal? Jawaab." title="Common" hl="questions." />
+        <div className="mx-auto max-w-[840px]">
+          {FAQ.slice(0, 5).map(([q, a], i) => (
+            <details key={q} open={i === 0} className="group mb-3 rounded-[22px] border border-white/10 border-l-[6px] border-l-[#f5c451] bg-white/[.07] px-6 py-5 text-white">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-xl font-extrabold">{q}<span className="text-[26px] leading-none text-[#f5c451] transition-transform group-open:rotate-45">+</span></summary>
+              <p className="mt-2 text-lg leading-normal text-[#d9dbe3]">{a}</p>
+            </details>
+          ))}
+          <p className="mt-5 text-center"><Link href="/faq" className="text-lg font-extrabold text-[#f5c451] hover:underline">All questions →</Link></p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const SECTIONS: Record<SectionId, (l: HomeLayout) => React.ReactNode> = {
+  hero: (l) => <NewYearHero hero={l.hero} />,
+  cards: () => <NewYearCards />,
+  steps: () => <ThreeTaps />,
+  pricing: () => <Pricing />,
+  photo: () => <PhotoCard />,
+  everyone: () => <ForEveryone />,
+  faq: () => <Questions />,
+  next: () => <ComingNext />,
+};
+
 /** The whole home page while the New Year skin is on: black at the top, easing to charcoal lower down. */
-export default function NewYearHome() {
+export default function NewYearHome({ layout = DEFAULT_HOME }: { layout?: HomeLayout }) {
   return (
     <div className="ny-home -mb-16 bg-[linear-gradient(180deg,#000_0%,#07070b_25%,#15151c_70%,#24242d_100%)] pb-4">
-      <NewYearHero />
-      <NewYearCards />
-      <ThreeTaps />
-      <ForEveryone />
-      <ComingNext />
+      {layout.sections.filter((x) => x.on && SECTIONS[x.id]).map((x) => <div key={x.id} data-section={x.id}>{SECTIONS[x.id](layout)}</div>)}
     </div>
   );
 }

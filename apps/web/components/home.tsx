@@ -8,6 +8,7 @@ import { SEASONS, SEASON_ORDER, type SeasonId } from "@/lib/seasons";
 import { Price } from "./Currency";
 import Fx from "./Fx";
 import NewYearHome from "./NewYearHome";
+import type { HomeLayout } from "@/lib/homeLayout";
 import { Scene, SeasonSwitch, useSeason } from "./Season";
 
 /** Simple drawn avatars for the "every generation" section. */
@@ -62,11 +63,11 @@ function SectionHead({ k, title, hl, p }: { k: string; title: string; hl?: strin
   );
 }
 
-export default function Home() {
+export default function Home({ layout }: { layout?: HomeLayout }) {
   const { season, current, setSeason } = useSeason();
   const s = SEASONS[season];
   const ribbon = SEASON_ORDER.flatMap((k) => SEASONS[k].festivals.slice(0, 4));
-  if (season === "newyear") return <NewYearHome />;
+  if (season === "newyear") return <NewYearHome layout={layout} />;
 
   return (
     <>
