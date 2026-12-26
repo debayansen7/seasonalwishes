@@ -225,3 +225,65 @@ export function Export() {
     </div>
   );
 }
+
+/** Card order: the order visitors see on the home page, All cards and each festival. Top = first. */
+export function CardOrder({ onAuthLost }: { onAuthLost: () => void }) {
+  const [rows, setRows] = useState<Product[] | null>(null);
+  const [dirty, setDirty] = useState(false);
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  const lost = useRef(onAuthLost);
+  lost.current = onAuthLost;
+  const load = useCallback(async () => {
+    const r = await fetch("/api/admin/products");
+    if (r.status === 401) { lost.current(); return; }
+    if (!r.ok) { setMsg("Couldn't load cards."); return; }
+    setRows((await r.json()).products); setDirty(false);
+  }, []);
+  useEffect(() => { load(); }, [load]);
+  if (!rows) return <p className="text-muted">{msg || "Loading…"}</p>;
+  const festivals = [...new Set(rows.map((p) => p.occasion))];
+  const move = (i: number, d: number) => {
+    const j = i + d; if (j < 0 || j >= rows.length) return;
+    const n = [...rows]; [n[i], n[j]] = [n[j], n[i]]; setRows(n); setDirty(true); setMsg("");
+  };
+  const toTop = (i: number) => { const n = [...rows]; const [x] = n.splice(i, 1); setRows([x, ...n]); setDirty(true); setMsg(""); };
+  const festivalFirst = (f: string) => { setRows([...rows.filter((p) => p.occasion === f), ...rows.filter((p) => p.occasion !== f)]); setDirty(true); setMsg(""); };
+  async function save() {
+    setBusy(true); setMsg("");
+    const r = await fetch("/api/admin/products/order", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ids: rows!.map((p) => p.id) }) });
+    setBusy(false);
+    if (r.status === 401) { lost.current(); return; }
+    if (!r.ok) { setMsg("Couldn't save the order. Try again."); return; }
+    await load(); setMsg("Saved. The site shows this order now.");
+  }
+  let liveN = 0;
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="font-bold">Put a festival first:</span>
+        {festivals.map((f) => <button key={f} className="btn-ghost min-h-10 px-4 text-sm" onClick={() => festivalFirst(f)}>{f === "newyear" ? "New Year" : f === "christmas" ? "Christmas" : f}</button>)}
+        <button className="btn-primary ml-auto min-h-11 px-6 text-base disabled:opacity-50" disabled={!dirty || busy} onClick={save}>{busy ? "Saving…" : "Save order"}</button>
+      </div>
+      {msg && <p className="mt-3 font-bold text-t">{msg}</p>}
+      <p className="mt-3 text-sm text-muted">Top of the list shows first. The first 3 live cards are the ones on the home page. Hidden cards keep their place but don&apos;t show. Nothing changes on the site until you press Save order.</p>
+      <ol className="panel mt-4 divide-y divide-d/5 p-2">
+        {rows.map((p, i) => {
+          const live = p.status === "live"; if (live) liveN++;
+          return (
+            <li key={p.id} className={`flex items-center gap-3 px-2 py-2 ${live ? "" : "opacity-50"}`}>
+              <span className="w-7 text-right font-mono text-sm text-muted">{i + 1}</span>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {p.files.thumb ? <img src={`/play/thumbs/${p.id}.jpg?v=${p.updatedAt}`} alt="" className="h-12 w-7 rounded object-cover" /> : <div className="h-12 w-7 rounded bg-bg2" />}
+              <div className="min-w-0 flex-1"><b>{p.name}</b>
+                <div className="text-xs text-muted">{p.occasion === "newyear" ? "New Year" : p.occasion === "christmas" ? "Christmas" : p.occasion} · {live ? (liveN <= 3 ? "Live · on home page" : "Live") : STATUS_TEXT[p.status]}</div></div>
+              <button aria-label={`Move ${p.name} to the top`} className="btn-ghost min-h-9 px-3 text-sm" onClick={() => toTop(i)} disabled={i === 0}>Top</button>
+              <button aria-label={`Move ${p.name} up`} className="btn-ghost min-h-9 w-10 px-0 text-lg" onClick={() => move(i, -1)} disabled={i === 0}>↑</button>
+              <button aria-label={`Move ${p.name} down`} className="btn-ghost min-h-9 w-10 px-0 text-lg" onClick={() => move(i, 1)} disabled={i === rows.length - 1}>↓</button>
+            </li>
+          );
+        })}
+      </ol>
+    </>
+  );
+}
