@@ -1,5 +1,6 @@
 import Home from "@/components/home";
+import { loadHomeLayout } from "@/lib/homeLayout.server";
 
-export default function Page() {
-  return <Home />;
+export default async function Page() {
+  return <Home layout={await loadHomeLayout()} />;
 }

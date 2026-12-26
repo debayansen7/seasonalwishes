@@ -13,6 +13,7 @@ import type { Favourite, Order, Rating, Signup } from "../types.js";
 import { insights } from "./insights.js";
 import type { Catalog } from "../products.js";
 import { products } from "./products.js";
+import { homepage } from "./homepage.js";
 import { orderSchema, signupSchema } from "../validate.js";
 
 interface Deps {
@@ -115,6 +116,7 @@ export function routes(d: Deps) {
 
   // Card catalog (public) and admin > Products.
   r.use(products(d.catalog));
+  r.use(homepage());
 
   // Card views/opens/shares, the public card poll and the admin stats.
   r.use(insights({ orders: d.orders, signups: d.signups, payments: d.payments, extraTables: () => productTable(d.catalog), events: d.events, ratings: d.ratings, favourites: d.favourites }));
