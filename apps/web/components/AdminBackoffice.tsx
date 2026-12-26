@@ -445,3 +445,74 @@ export function BulkUpload({ onAuthLost }: { onAuthLost: () => void }) {
     </>
   );
 }
+
+type LinkRow = { code: string; card: string; imported: boolean; firstOpen: string; lastOpen: string; opens: number; devices: number; played: boolean };
+type LinkData = { total: number; imported: number; opened: number; played: number; forwarded: number; unknown: number; rows: LinkRow[] };
+
+/** Tracked links: one code per person in the send list (?c= on the card link). Shows who opened and played their card. */
+export function TrackedLinks({ onAuthLost }: { onAuthLost: () => void }) {
+  const [data, setData] = useState<LinkData | null>(null);
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [q, setQ] = useState("");
+
+  const load = useCallback(async () => {
+    const r = await fetch("/api/admin/links");
+    if (r.status === 401) return onAuthLost();
+    setData(r.ok ? await r.json() : null);
+  }, [onAuthLost]);
+  useEffect(() => { load(); }, [load]);
+
+  async function importCsv(f: File | undefined) {
+    if (!f) return;
+    setBusy(true); setMsg("");
+    const r = await fetch("/api/admin/links/import", { method: "POST", headers: { "content-type": "text/csv" }, body: await f.text() });
+    setBusy(false);
+    if (r.status === 401) return onAuthLost();
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) return setMsg(j.error ?? "Import failed.");
+    setMsg(`Imported: ${j.added} new codes, ${j.kept} already here.${j.badCount ? ` Skipped ${j.badCount} rows with a bad code or unknown card (rows ${j.badRows.join(", ")}${j.badCount > j.badRows.length ? ", …" : ""}).` : ""}`);
+    load();
+  }
+
+  const rows = (data?.rows ?? []).filter((x) => !q || x.code.includes(q.toLowerCase()) || x.card.includes(q.toLowerCase()));
+  return (
+    <section className="mt-6">
+      <p className="max-w-[760px] text-muted">Each person in your send list gets their own link, like <code>/play/letter-from-home.html?c=k7m2qx9p</code>. An open counts when the card loads on their phone (WhatsApp&apos;s link preview doesn&apos;t count). <b>Played</b> means they did the card&apos;s gesture and it opened. <b>Phones</b> above 1 means the link was forwarded or opened on another phone. Only the code is stored here, no names or numbers.</p>
+      {data && (
+        <div className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-5">
+          {([["Codes", data.total], ["Opened", data.opened], ["Played", data.played], ["On 2+ phones", data.forwarded], ["Not in your list", data.unknown]] as const).map(([l, v]) => (
+            <div key={l} className="panel p-4"><div className="text-3xl font-extrabold">{v}</div><div className="text-sm text-muted">{l}</div></div>
+          ))}
+        </div>
+      )}
+      <div className="mt-5 flex flex-wrap items-center gap-3">
+        <a href="/api/admin/links.csv" className="btn-primary min-h-11 px-5 text-[15px]">Download CSV</a>
+        <label className={`btn-ghost min-h-11 cursor-pointer px-5 text-[15px] ${busy ? "opacity-60" : ""}`}>
+          Import codes CSV (code,card)
+          <input type="file" accept=".csv,text/csv" className="hidden" disabled={busy} onChange={(e) => { importCsv(e.target.files?.[0]); e.target.value = ""; }} />
+        </label>
+        <button className="btn-ghost min-h-11 px-5 text-[15px]" onClick={load}>Refresh</button>
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a code or card" className="min-h-11 rounded-xl border border-black/15 px-3" />
+      </div>
+      {msg && <p className="mt-3 font-semibold">{msg}</p>}
+      <div className="mt-5 overflow-x-auto">
+        <table className="w-full min-w-[720px] text-left text-[15px]">
+          <thead><tr className="border-b text-muted">{["Code", "Card", "First opened (IST)", "Last opened", "Opens", "Phones", "Played", ""].map((h) => <th key={h} className="px-2 py-2 font-bold">{h}</th>)}</tr></thead>
+          <tbody>
+            {rows.map((x) => (
+              <tr key={x.code} className="border-b border-black/5">
+                <td className="px-2 py-2 font-mono">{x.code}</td><td className="px-2 py-2">{x.card}</td>
+                <td className="px-2 py-2">{x.firstOpen || "Not yet"}</td><td className="px-2 py-2">{x.lastOpen}</td>
+                <td className="px-2 py-2">{x.opens}</td><td className="px-2 py-2">{x.devices}</td>
+                <td className="px-2 py-2">{x.played ? "Yes" : "No"}</td><td className="px-2 py-2 text-sm text-muted">{x.imported ? "" : "not in your list"}</td>
+              </tr>
+            ))}
+            {!rows.length && <tr><td colSpan={8} className="px-2 py-6 text-muted">{data ? "No codes yet. Import your codes CSV, or wait for the first open." : "Loading…"}</td></tr>}
+          </tbody>
+        </table>
+        {data && data.total > data.rows.length && <p className="mt-2 text-sm text-muted">Showing the latest {data.rows.length} of {data.total}. The CSV has all of them.</p>}
+      </div>
+    </section>
+  );
+}
