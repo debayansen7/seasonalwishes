@@ -15,6 +15,9 @@ window.SW_GA_ID = window.SW_GA_ID || 'G-S4MJDX90E7';
   var me = ls('sw_sid');
   if (!me) { me = Math.random().toString(36).slice(2, 10); ls('sw_sid', me); }
   var depth = parseInt(q.get('d') || '0', 10) || 0;
+  // Tracked link: ?c=<code>, one code per person in the owner's send list. Only the code is sent, never a name or number.
+  var link = (q.get('c') || '').toLowerCase();
+  if (!/^[a-z0-9]{6,12}$/.test(link)) link = '';
   window.SW = {
     me: me,
     parent: q.get('ref') || '',
@@ -44,6 +47,7 @@ window.SW_GA_ID = window.SW_GA_ID || 'G-S4MJDX90E7';
   function beacon(name, extra) {
     var b = { e: name, c: SW.card, s: SW.me, p: SW.parent, d: SW.depth, x: ctx };
     if (extra && (extra.method || extra.n !== undefined)) b.m = String(extra.method || extra.n).slice(0, 32);
+    if (link && (name === 'card_view' || name === 'card_open')) b.k = link;
     var body = JSON.stringify(b);
     try {
       if (navigator.sendBeacon && navigator.sendBeacon('/api/events', new Blob([body], { type: 'text/plain' }))) return;
@@ -64,7 +68,8 @@ window.SW_GA_ID = window.SW_GA_ID || 'G-S4MJDX90E7';
     var u = new URL(location.href);
     u.searchParams.set('ref', SW.me);
     u.searchParams.set('d', String(SW.depth + 1));
-    ['edit','mute','open','shot'].forEach(function (k) { u.searchParams.delete(k); });
+    // A card sent on from this page is a new send, so it doesn't carry this person's tracking code.
+    ['edit','mute','open','shot','c'].forEach(function (k) { u.searchParams.delete(k); });
     return u.toString();
   };
   swTrack('card_view');

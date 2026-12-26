@@ -11,6 +11,8 @@ import { buildStats } from "../stats.js";
 import type { EventStore } from "../store/eventLog.js";
 import type { PaymentProvider } from "../providers/payment.js";
 import type { Store } from "../store/store.js";
+import { openStore } from "../store/store.js";
+import { importCodes, ist, LINK_CODE, trackLink, type TrackedLink } from "../links.js";
 import type { Favourite, Order, Rating, Signup } from "../types.js";
 
 interface Deps {
@@ -56,6 +58,8 @@ const eventSchema = z.object({
   d: z.coerce.number().int().min(0).max(1000).optional().default(0),
   x: z.enum(["direct", "site", "paid"]).optional().default("direct"),
   m: z.string().max(32).optional(),
+  /** Tracked-link code from ?c= on the card URL. */
+  k: z.string().regex(LINK_CODE).optional(),
 });
 
 const ratingSchema = z.object({ cardId, device: code, stars: z.number().int().min(1).max(5) });
@@ -100,6 +104,7 @@ function sendCsv(res: Response, name: string, header: string[], rows: unknown[][
 export function insights(d: Deps) {
   const r = Router();
   const now = () => new Date().toISOString();
+  const links = openStore<TrackedLink>("links");
 
   /** Card events, sent by public/play/analytics.js and the site (sendBeacon). Always answers 204 so cards never break. */
   r.post("/events", express.text({ type: "text/plain", limit: "8kb" }), limit(240, 60_000), (req, res) => {
@@ -121,6 +126,8 @@ export function insights(d: Deps) {
       dev: /mobi|android|iphone|ipad/i.test(ua) ? "mobile" : "desktop",
       cc: g.country, rg: g.region, ci: g.city,
     });
+    // Opens only count on the card's own link, not as a preview on the site or inside a paid link.
+    if (b.k && b.x === "direct") await trackLink(links, { code: b.k, card: b.c, event: b.e, device: b.s, t: now() });
   }
 
   /** Public poll results: average stars and favourite votes per card. */
@@ -193,6 +200,33 @@ export function insights(d: Deps) {
     const rows = await d.events.all();
     sendCsv(res, "events", ["time", "event", "card", "device", "shared_by", "hops", "where", "detail", "device_type", "country", "region", "city"],
       rows.map((e) => [e.t, e.e, e.c, e.s, e.p, e.d, e.x, e.m, e.dev, e.cc, e.rg, e.ci]));
+  }));
+
+  /** Tracked links (one code per person in the owner's send list). */
+  r.get("/admin/links", wrap(async (req, res) => {
+    if (!isAdmin(req)) return res.status(401).json({ error: "Sign in first." });
+    const rows = (await links.list()).sort((a, b) => (b.lastOpen ?? "").localeCompare(a.lastOpen ?? "") || a.id.localeCompare(b.id));
+    res.set("cache-control", "no-store");
+    res.json({
+      total: rows.length, imported: rows.filter((x) => x.imported).length,
+      opened: rows.filter((x) => x.opens > 0).length, played: rows.filter((x) => x.played).length,
+      forwarded: rows.filter((x) => x.devices.length > 1).length, unknown: rows.filter((x) => !x.imported).length,
+      rows: rows.slice(0, 500).map((x) => ({ code: x.id, card: x.card, imported: x.imported, firstOpen: ist(x.firstOpen), lastOpen: ist(x.lastOpen), opens: x.opens, devices: x.devices.length, played: x.played })),
+    });
+  }));
+
+  r.get("/admin/links.csv", wrap(async (req, res) => {
+    if (!isAdmin(req)) return res.status(401).end();
+    const rows = (await links.list()).sort((a, b) => a.id.localeCompare(b.id));
+    sendCsv(res, "tracked-links", ["code", "card", "first_opened", "opens", "devices", "played_to_end", "last_opened", "in_your_list"],
+      rows.map((x) => [x.id, x.card, ist(x.firstOpen), x.opens, x.devices.length, x.played ? "yes" : "no", ist(x.lastOpen), x.imported ? "yes" : "no"]));
+  }));
+
+  r.post("/admin/links/import", express.text({ type: "*/*", limit: "2mb" }), wrap(async (req, res) => {
+    if (!isAdmin(req)) return res.status(401).json({ error: "Sign in first." });
+    try {
+      res.json(await importCodes(links, typeof req.body === "string" ? req.body : "", (id) => Object.hasOwn(CARDS, id)));
+    } catch (e) { res.status(400).json({ error: (e as Error).message }); }
   }));
 
   /** People who left details: free-download emails and free-send names + phones. */

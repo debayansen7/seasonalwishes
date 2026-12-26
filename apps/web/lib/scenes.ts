@@ -18,8 +18,9 @@ const SKIES: Record<SeasonId, string[][]> = {
   spring: [["#f6b8cc", "#fbdcd6", "#fff2df"], ["#c9b6ee", "#f3cde0", "#fff0dc"], ["#a9d8ee", "#dff0e8", "#fff6e0"]],
   summer: [["#3b2a6b", "#c9567a", "#ff9a5a", "#ffd27a"], ["#1d3f6e", "#4f8fc0", "#f7b267", "#ffe0a0"], ["#5a1f4f", "#e0546a", "#ff8f4a", "#ffc56a"]],
   autumn: [["#26122c", "#7e3328", "#e07a34"], ["#1a1430", "#5b2d4a", "#d0663a"], ["#2b1410", "#8a4a1a", "#f0a040"]],
+  newyear: [["#07061c", "#1c1660", "#4a2fd6"], ["#050414", "#231a5e", "#6b3fd8"], ["#0a0820", "#2a1a6a", "#8a3fc8"]],
 };
-const INK: Record<SeasonId, string> = { winter: "#ffffff", spring: "#8a3a55", summer: "#fff3dc", autumn: "#ffe2b0" };
+const INK: Record<SeasonId, string> = { winter: "#ffffff", spring: "#8a3a55", summer: "#fff3dc", autumn: "#ffe2b0", newyear: "#ffe7a3" };
 
 const grad = (id: string, cols: string[]) =>
   `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">${cols.map((c, k) => `<stop offset="${(k / (cols.length - 1)).toFixed(2)}" stop-color="${c}"/>`).join("")}</linearGradient>`;
@@ -94,11 +95,41 @@ ${blobs(316, 262, 82, 70, 130, ["#e8732c", "#c9442a", "#f2a541", "#8e2c1c", "#d9
 <path d="M0 420 Q140 400 260 418 T400 410 V500 H0Z" fill="#2a120c"/>${diyas}`;
 }
 
+function newyear(v: number, i: string) {
+  const s = SKIES.newyear[v];
+  const r = prng(27 + v);
+  let stars = "";
+  for (let k = 0; k < 60; k++) stars += `<circle cx="${uni(r, 0, 400).toFixed(0)}" cy="${uni(r, 0, 300).toFixed(0)}" r="${uni(r, 0.6, 1.8).toFixed(1)}" fill="#fff" opacity="${uni(r, 0.4, 0.95).toFixed(2)}"/>`;
+  const burst = (cx: number, cy: number, rad: number, col: string, n: number) => {
+    let o = "";
+    for (let k = 0; k < n; k++) {
+      const a = (k / n) * Math.PI * 2, x1 = cx + Math.cos(a) * rad * 0.25, y1 = cy + Math.sin(a) * rad * 0.25, x2 = cx + Math.cos(a) * rad, y2 = cy + Math.sin(a) * rad;
+      o += `<line x1="${x1.toFixed(0)}" y1="${y1.toFixed(0)}" x2="${x2.toFixed(0)}" y2="${y2.toFixed(0)}" stroke="${col}" stroke-width="2.4" stroke-linecap="round"/><circle cx="${x2.toFixed(0)}" cy="${y2.toFixed(0)}" r="2.6" fill="${col}"/>`;
+    }
+    return `<g opacity=".95">${o}</g>`;
+  };
+  let city = "";
+  const rr = prng(5);
+  for (let x = -10; x < 410; ) {
+    const w = uni(rr, 26, 54), h = uni(rr, 60, 170);
+    city += `<rect x="${x.toFixed(0)}" y="${(430 - h).toFixed(0)}" width="${w.toFixed(0)}" height="${h.toFixed(0)}" fill="#0b0928"/>`;
+    for (let wy = 430 - h + 10; wy < 420; wy += 14) for (let wx = x + 6; wx < x + w - 8; wx += 11) if (rr() > 0.55) city += `<rect x="${wx.toFixed(0)}" y="${wy.toFixed(0)}" width="5" height="7" fill="#ffd76a" opacity="${uni(rr, 0.5, 1).toFixed(2)}"/>`;
+    x += w + 2;
+  }
+  return `<defs>${grad(i + "k", s)}<radialGradient id="${i}g"><stop offset="0" stop-color="#ffd76a" stop-opacity=".45"/><stop offset="1" stop-color="#ffd76a" stop-opacity="0"/></radialGradient></defs>
+<rect width="400" height="500" fill="url(#${i}k)"/>${stars}
+${burst(110, 150, 62, "#ffc93c", 18)}${burst(290, 110, 50, "#ff5fa2", 16)}${burst(250, 230, 38, "#7fe3ff", 14)}
+<circle cx="200" cy="320" r="150" fill="url(#${i}g)"/>
+<text x="200" y="345" text-anchor="middle" font-family="var(--font-display), serif" font-weight="800" font-size="110" fill="#ffd76a" opacity=".95">2027</text>
+${city}<rect y="428" width="400" height="72" fill="#07061c"/>
+<path d="M0 470 Q140 452 260 466 T400 458 V500 H0Z" fill="#ffd76a" opacity=".12"/>`;
+}
+
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 /** Full SVG markup for a season scene, with an optional script title and small caps subtitle. */
 export function sceneSvg(season: SeasonId, uid: string, v = 0, title?: string, sub?: string): string {
-  const body = { winter, spring, summer, autumn }[season](v, uid);
+  const body = { winter, spring, summer, autumn, newyear }[season](v, uid);
   const ink = INK[season];
   let t = "";
   if (title?.includes("Holi")) {

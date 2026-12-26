@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Logo } from "./Header";
 import { SocialIcons } from "./Social";
 
-const links = [["Christmas wishes", "/wishes/christmas-wishes"], ["New Year wishes", "/wishes/new-year-wishes-2027"], ["Rate the cards", "/rate"], ["FAQ", "/faq"], ["Privacy", "/privacy"], ["Terms", "/terms"], ["Refunds", "/refunds"], ["Shipping", "/shipping"], ["Contact", "/contact"]];
+const links = [["New Year wishes", "/wishes/new-year-wishes-2027"], ["Christmas wishes", "/wishes/christmas-wishes"], ["Rate the cards", "/rate"], ["FAQ", "/faq"], ["Privacy", "/privacy"], ["Terms", "/terms"], ["Refunds", "/refunds"], ["Shipping", "/shipping"], ["Contact", "/contact"]];
 
 export default function Footer() {
   return (

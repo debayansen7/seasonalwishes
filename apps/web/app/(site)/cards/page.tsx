@@ -5,7 +5,7 @@ import NotifyButton from "@/components/NotifyButton";
 import { CARDS, OCCASIONS } from "@/lib/catalog";
 import { loadCatalog } from "@/lib/catalog.server";
 
-export const metadata: Metadata = { title: "Free cards", description: "Free interactive Christmas and New Year cards. Each one opens its own way. Send free on WhatsApp." };
+export const metadata: Metadata = { title: "Free cards", description: "Free interactive New Year 2027 cards. Each one opens its own way. Send free on WhatsApp." };
 
 export default async function Cards({ searchParams }: { searchParams: Promise<{ occasion?: string }> }) {
   const { occasion } = await searchParams;
