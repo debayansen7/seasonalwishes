@@ -7,6 +7,7 @@ import { FAQ } from "@/app/(site)/faq/data";
 import { SEASONS, SEASON_ORDER, type SeasonId } from "@/lib/seasons";
 import { Price } from "./Currency";
 import Fx from "./Fx";
+import NewYearHome from "./NewYearHome";
 import { Scene, SeasonSwitch, useSeason } from "./Season";
 
 /** Simple drawn avatars for the "every generation" section. */
@@ -65,6 +66,7 @@ export default function Home() {
   const { season, current, setSeason } = useSeason();
   const s = SEASONS[season];
   const ribbon = SEASON_ORDER.flatMap((k) => SEASONS[k].festivals.slice(0, 4));
+  if (season === "newyear") return <NewYearHome />;
 
   return (
     <>

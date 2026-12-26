@@ -73,3 +73,15 @@ h1, h2, h3, h4 { @apply font-display font-extrabold; line-height: .98; letter-sp
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+/* New Year skin: the home page goes black (deep at the top, lighter lower down) with gold and silver. */
+body:has(.ny-home) { background: #000; }
+body:has(.ny-home) header { background: rgba(0,0,0,.88); color: #eceef4; }
+body:has(.ny-home) header button, body:has(.ny-home) header nav a:not([class*=btn]) { color: #eceef4; }
+body:has(.ny-home) header .logo-day { display: none; }
+body:has(.ny-home) header .logo-night { display: block; }
+body:has(.ny-home) .toran { background: #000; }
+body:has(.ny-home) footer { background: #0b0b10; }
+@keyframes ny-tick { from { transform: scale(1.5); opacity: 0 } 30% { opacity: 1 } to { transform: scale(1); opacity: 1 } }
+.ny-tick { display: inline-block; animation: ny-tick .5s ease-out; }
+@media (prefers-reduced-motion: reduce) { .ny-tick { animation: none; } }

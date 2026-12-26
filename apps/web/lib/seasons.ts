@@ -1,4 +1,5 @@
-export type SeasonId = "winter" | "spring" | "summer" | "autumn";
+/** "newyear" is a festival skin, not one of the four seasons: it takes over from winter around New Year (see NEW_YEAR_WINDOW). */
+export type SeasonId = "winter" | "spring" | "summer" | "autumn" | "newyear";
 export const SEASON_ORDER: SeasonId[] = ["winter", "spring", "summer", "autumn"];
 
 export interface Season {
@@ -29,6 +30,14 @@ export const SEASONS: Record<SeasonId, Season> = {
     eyebrow: "Christmas bhi, Naya Saal bhi", h1: ["Warm wishes for", "cold days."],
     festivals: ["Christmas", "New Year", "Lohri", "Makar Sankranti", "Pongal", "Republic Day", "Valentine's Day"],
     tiles: [["Merry Christmas", "Christmas"], ["Happy 2027", "New Year"], ["Lohri di Lakh Lakh Vadhaiyan", "Lohri"]],
+  },
+  newyear: {
+    id: "newyear", name: "New Year", hi: "Naya Saal", months: "26 Dec – 10 Jan",
+    colors: { p: "#1f3a93", s: "#b7791f", a: "#ffc93c", t: "#10b39c", d: "#0b1638", bg: "#f8f5ec", bg2: "#eee6d2" },
+    fx: "motes", fxColor: "#ffd76a", fxCount: 90,
+    eyebrow: "2027 is almost here", h1: ["Beat the", "midnight rush."],
+    festivals: ["Happy New Year 2027", "Naya Saal Mubarak", "Send love, not just a forward", "Lohri", "Makar Sankranti", "Pongal", "Republic Day"],
+    tiles: [["Happy 2027", "New Year"], ["Lohri di Lakh Lakh Vadhaiyan", "Lohri"], ["Happy Pongal", "Pongal"]],
   },
   spring: {
     id: "spring", name: "Spring", hi: "Basant", months: "Mar – May",
@@ -63,7 +72,16 @@ export const SEASONS: Record<SeasonId, Season> = {
  */
 export const ONLY_SEASON: SeasonId | null = "winter";
 
+/** The New Year skin shows from 26 Dec to 10 Jan (India time); winter before and after. */
+export const NEW_YEAR_WINDOW = { from: [11, 26], to: [0, 10] } as const;
+export function isNewYearWindow(d = new Date()): boolean {
+  const ist = new Date(d.getTime() + 5.5 * 3600e3);
+  const m = ist.getUTCMonth(), day = ist.getUTCDate();
+  return (m === NEW_YEAR_WINDOW.from[0] && day >= NEW_YEAR_WINDOW.from[1]) || (m === NEW_YEAR_WINDOW.to[0] && day <= NEW_YEAR_WINDOW.to[1]);
+}
+
 export function seasonForDate(d = new Date()): SeasonId {
+  if (ONLY_SEASON === "winter" && isNewYearWindow(d)) return "newyear";
   if (ONLY_SEASON) return ONLY_SEASON;
   const m = d.getMonth();
   return m === 11 || m < 2 ? "winter" : m < 5 ? "spring" : m < 8 ? "summer" : "autumn";
@@ -80,6 +98,6 @@ export function seasonVars(id: SeasonId): string {
  * Order: ?season= in the URL, then the visitor's saved choice, then the month.
  */
 export function seasonBootScript(): string {
-  const vars = Object.fromEntries(SEASON_ORDER.map((s) => [s, seasonVars(s)]));
-  return `(function(){try{var V=${JSON.stringify(vars)};var q=new URLSearchParams(location.search).get('season');var s=${JSON.stringify(ONLY_SEASON)}||(V[q]?q:null);if(!s){var k=localStorage.getItem('sw.season');if(V[k])s=k}if(!s){var m=new Date().getMonth();s=(m==11||m<2)?'winter':(m<5)?'spring':(m<8)?'summer':'autumn'}var r=document.documentElement;r.dataset.season=s;r.setAttribute('style',V[s])}catch(e){}})()`;
+  const vars = Object.fromEntries([...SEASON_ORDER, "newyear" as const].map((s) => [s, seasonVars(s)]));
+  return `(function(){try{var V=${JSON.stringify(vars)};var q=new URLSearchParams(location.search).get('season');var s=${JSON.stringify(ONLY_SEASON ? seasonForDate() : null)}||(V[q]?q:null);if(!s){var k=localStorage.getItem('sw.season');if(V[k])s=k}if(!s){var m=new Date().getMonth();s=(m==11||m<2)?'winter':(m<5)?'spring':(m<8)?'summer':'autumn'}var r=document.documentElement;r.dataset.season=s;r.setAttribute('style',V[s])}catch(e){}})()`;
 }

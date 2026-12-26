@@ -3,7 +3,7 @@ import CardPoll from "@/components/CardPoll";
 
 export const metadata: Metadata = {
   title: "Rate our cards",
-  description: "Which SeasonalWishes card do you like best? Rate all 10 Christmas and New Year cards and pick your favourite.",
+  description: "Which SeasonalWishes card do you like best? Rate the cards and pick your favourite.",
 };
 
 export default function Rate() {
