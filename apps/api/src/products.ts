@@ -138,6 +138,17 @@ export class Catalog {
     return p?.prices?.[tier] ?? TIERS[tier].amount;
   }
 
+  /** Rewrite sort numbers so cards show in this order. */
+  async reorder(ids: string[]) {
+    await this.init();
+    const now = new Date().toISOString();
+    for (const [i, id] of ids.entries()) {
+      const p = await this.store.get(id);
+      if (p && p.sort !== (i + 1) * 10) await this.store.put({ ...p, sort: (i + 1) * 10, updatedAt: now });
+    }
+    await this.sync();
+  }
+
   async save(p: Product) {
     await this.store.put(p);
     await this.sync();

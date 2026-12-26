@@ -75,7 +75,7 @@ export default function ShareSheet({ open, onClose, cardId, orderId, to }: Props
             <button className="btn-ghost" onClick={() => run("copy")}>Copy link</button>
             {!orderId && <button className="btn-ghost" onClick={() => run("image")}>Download image</button>}
           </div>
-          {!orderId && !email && <NotifyBox cardId={cardId} source="after_send" title={sent ? "Sent! Want the New Year cards first?" : "Get notified when new cards come out"} />}
+          {!orderId && !email && <NotifyBox cardId={cardId} source="after_send" title={sent ? "Sent! Want new cards first?" : "Get notified when new cards come out"} />}
           {email && !orderId && (
             <p className="text-sm text-muted">
               Signed up as {email}{" "}

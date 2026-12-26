@@ -225,3 +225,223 @@ export function Export() {
     </div>
   );
 }
+
+/** Card order: the order visitors see on the home page, All cards and each festival. Top = first. */
+export function CardOrder({ onAuthLost }: { onAuthLost: () => void }) {
+  const [rows, setRows] = useState<Product[] | null>(null);
+  const [dirty, setDirty] = useState(false);
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  const lost = useRef(onAuthLost);
+  lost.current = onAuthLost;
+  const load = useCallback(async () => {
+    const r = await fetch("/api/admin/products");
+    if (r.status === 401) { lost.current(); return; }
+    if (!r.ok) { setMsg("Couldn't load cards."); return; }
+    setRows((await r.json()).products); setDirty(false);
+  }, []);
+  useEffect(() => { load(); }, [load]);
+  if (!rows) return <p className="text-muted">{msg || "Loading…"}</p>;
+  const festivals = [...new Set(rows.map((p) => p.occasion))];
+  const move = (i: number, d: number) => {
+    const j = i + d; if (j < 0 || j >= rows.length) return;
+    const n = [...rows]; [n[i], n[j]] = [n[j], n[i]]; setRows(n); setDirty(true); setMsg("");
+  };
+  const toTop = (i: number) => { const n = [...rows]; const [x] = n.splice(i, 1); setRows([x, ...n]); setDirty(true); setMsg(""); };
+  const festivalFirst = (f: string) => { setRows([...rows.filter((p) => p.occasion === f), ...rows.filter((p) => p.occasion !== f)]); setDirty(true); setMsg(""); };
+  async function save() {
+    setBusy(true); setMsg("");
+    const r = await fetch("/api/admin/products/order", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ids: rows!.map((p) => p.id) }) });
+    setBusy(false);
+    if (r.status === 401) { lost.current(); return; }
+    if (!r.ok) { setMsg("Couldn't save the order. Try again."); return; }
+    await load(); setMsg("Saved. The site shows this order now.");
+  }
+  let liveN = 0;
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="font-bold">Put a festival first:</span>
+        {festivals.map((f) => <button key={f} className="btn-ghost min-h-10 px-4 text-sm" onClick={() => festivalFirst(f)}>{f === "newyear" ? "New Year" : f === "christmas" ? "Christmas" : f}</button>)}
+        <button className="btn-primary ml-auto min-h-11 px-6 text-base disabled:opacity-50" disabled={!dirty || busy} onClick={save}>{busy ? "Saving…" : "Save order"}</button>
+      </div>
+      {msg && <p className="mt-3 font-bold text-t">{msg}</p>}
+      <p className="mt-3 text-sm text-muted">Top of the list shows first. The first 3 live cards are the ones on the home page. Hidden cards keep their place but don&apos;t show. Nothing changes on the site until you press Save order.</p>
+      <ol className="panel mt-4 divide-y divide-d/5 p-2">
+        {rows.map((p, i) => {
+          const live = p.status === "live"; if (live) liveN++;
+          return (
+            <li key={p.id} className={`flex items-center gap-3 px-2 py-2 ${live ? "" : "opacity-50"}`}>
+              <span className="w-7 text-right font-mono text-sm text-muted">{i + 1}</span>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {p.files.thumb ? <img src={`/play/thumbs/${p.id}.jpg?v=${p.updatedAt}`} alt="" className="h-12 w-7 rounded object-cover" /> : <div className="h-12 w-7 rounded bg-bg2" />}
+              <div className="min-w-0 flex-1"><b>{p.name}</b>
+                <div className="text-xs text-muted">{p.occasion === "newyear" ? "New Year" : p.occasion === "christmas" ? "Christmas" : p.occasion} · {live ? (liveN <= 3 ? "Live · on home page" : "Live") : STATUS_TEXT[p.status]}</div></div>
+              <button aria-label={`Move ${p.name} to the top`} className="btn-ghost min-h-9 px-3 text-sm" onClick={() => toTop(i)} disabled={i === 0}>Top</button>
+              <button aria-label={`Move ${p.name} up`} className="btn-ghost min-h-9 w-10 px-0 text-lg" onClick={() => move(i, -1)} disabled={i === 0}>↑</button>
+              <button aria-label={`Move ${p.name} down`} className="btn-ghost min-h-9 w-10 px-0 text-lg" onClick={() => move(i, 1)} disabled={i === rows.length - 1}>↓</button>
+            </li>
+          );
+        })}
+      </ol>
+    </>
+  );
+}
+
+/* ---------- Bulk upload: one CSV plus the cards' files, all in one go ---------- */
+
+const CSV_HEAD = ["id", "name", "festival", "how_it_opens", "message", "photo", "price_name", "price_photo", "status", "sort"] as const;
+type BulkRow = Record<(typeof CSV_HEAD)[number], string>;
+
+/** Small CSV reader: commas, quoted fields with "" escapes, CRLF or LF. */
+function parseCsv(text: string): string[][] {
+  const out: string[][] = [];
+  let row: string[] = [], cell = "", q = false;
+  const t = text.replace(/^\uFEFF/, "");
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (q) {
+      if (c === '"' && t[i + 1] === '"') { cell += '"'; i++; }
+      else if (c === '"') q = false;
+      else cell += c;
+    } else if (c === '"') q = true;
+    else if (c === ",") { row.push(cell); cell = ""; }
+    else if (c === "\n" || c === "\r") {
+      if (c === "\r" && t[i + 1] === "\n") i++;
+      row.push(cell); cell = "";
+      if (row.some((x) => x.trim())) out.push(row);
+      row = [];
+    } else cell += c;
+  }
+  row.push(cell);
+  if (row.some((x) => x.trim())) out.push(row);
+  return out;
+}
+
+const yes = (s: string) => /^(y|yes|true|1|on)$/i.test(s.trim());
+const KIND_NAMES = { html: ["card.html"], thumb: ["thumb.jpg", "thumb.jpeg"], download: ["download.png"] } as const;
+const KIND_EXT = { html: [".html"], thumb: [".jpg", ".jpeg"], download: [".png"] } as const;
+
+/** Finds a card's file in the picked files: <id>/card.html, <id>/thumb.jpg, <id>/download.png, or flat <id>.html / <id>.jpg / <id>.png. */
+function findFile(files: File[], id: string, kind: keyof typeof KIND_NAMES): File | undefined {
+  const path = (f: File) => ((f as File & { webkitRelativePath?: string }).webkitRelativePath || f.name).toLowerCase().split("/");
+  return files.find((f) => { const p = path(f); return p.length >= 2 && p[p.length - 2] === id && (KIND_NAMES[kind] as readonly string[]).includes(p[p.length - 1]); })
+    ?? files.find((f) => { const n = path(f).pop()!; return (KIND_EXT[kind] as readonly string[]).some((e) => n === id + e); });
+}
+
+export function BulkUpload({ onAuthLost }: { onAuthLost: () => void }) {
+  const [files, setFiles] = useState<File[]>([]);
+  const [plan, setPlan] = useState<{ row: BulkRow; isNew: boolean; html?: File; thumb?: File; download?: File; problems: string[] }[] | null>(null);
+  const [log, setLog] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+
+  async function check(picked: File[]) {
+    setFiles(picked); setPlan(null); setLog([]); setErr("");
+    const csv = picked.find((f) => f.name.toLowerCase().endsWith(".csv"));
+    if (!csv) return setErr("No .csv file in what you picked. Put cards.csv in the folder with the card files.");
+    const rows = parseCsv(await csv.text());
+    const head = (rows.shift() ?? []).map((h) => h.trim().toLowerCase().replace(/\s+/g, "_"));
+    const missing = ["id", "name", "festival"].filter((h) => !head.includes(h));
+    if (missing.length) return setErr(`The CSV header is missing: ${missing.join(", ")}. First row should be: ${CSV_HEAD.join(",")}`);
+    const r = await fetch("/api/admin/products");
+    if (r.status === 401) return onAuthLost();
+    const existing: Product[] = r.ok ? (await r.json()).products : [];
+    const seen = new Set<string>();
+    setPlan(rows.map((cells) => {
+      const row = Object.fromEntries(CSV_HEAD.map((h) => [h, (cells[head.indexOf(h)] ?? "").trim()])) as BulkRow;
+      row.id = row.id.toLowerCase();
+      row.status = (row.status || "live").toLowerCase();
+      const old = existing.find((p) => p.id === row.id);
+      const html = findFile(picked, row.id, "html"), thumb = findFile(picked, row.id, "thumb"), download = findFile(picked, row.id, "download");
+      const problems: string[] = [];
+      if (!/^[a-z0-9][a-z0-9-]{1,39}$/.test(row.id)) problems.push("bad id (lowercase letters, numbers, dashes)");
+      if (seen.has(row.id)) problems.push("id appears twice in the CSV");
+      seen.add(row.id);
+      if (row.name.length < 2) problems.push("name missing");
+      if (!/^[a-z0-9-]{2,30}$/i.test(row.festival)) problems.push("festival missing (e.g. newyear)");
+      if (!["live", "hidden", "draft"].includes(row.status)) problems.push("status must be live, hidden or draft");
+      if (row.message.length > 240) problems.push("message over 240 characters");
+      if (row.status === "live" && !html && !old?.files.html) problems.push("no card .html file");
+      if (row.status === "live" && !thumb && !old?.files.thumb) problems.push("no thumbnail .jpg");
+      if (row.sort && !/^\d+$/.test(row.sort)) problems.push("sort must be a number");
+      return { row, isNew: !old, html, thumb, download, problems };
+    }));
+  }
+
+  async function run() {
+    if (!plan || plan.some((p) => p.problems.length)) return;
+    setBusy(true);
+    const out: string[] = [];
+    const say = (s: string) => { out.push(s); setLog([...out]); };
+    for (const p of plan) {
+      const { row } = p;
+      const body = (status: string) => ({
+        name: row.name, occasion: row.festival.toLowerCase(), reveal: row.how_it_opens, message: row.message, photo: yes(row.photo), status,
+        sort: row.sort ? Number(row.sort) : 1000,
+        priceName: row.price_name ? Number(row.price_name) : null, pricePhoto: row.price_photo ? Number(row.price_photo) : null,
+      });
+      const put = async (status: string, create: boolean) => {
+        const r = await fetch(`/api/admin/products/${encodeURIComponent(row.id)}${create ? "?create=1" : ""}`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(body(status)) });
+        if (r.status === 401) { onAuthLost(); throw new Error("signed out"); }
+        if (!r.ok) { const b = await r.json().catch(() => ({})); throw new Error(b.issues?.[0] ?? b.error ?? `save failed (${r.status})`); }
+      };
+      try {
+        if (p.isNew) await put("draft", true);
+        for (const kind of ["html", "thumb", "download"] as const) {
+          const f = p[kind];
+          if (!f) continue;
+          const r = await fetch(`/api/admin/products/${encodeURIComponent(row.id)}/files/${kind}`, { method: "POST", headers: { "content-type": "application/octet-stream" }, body: f });
+          if (!r.ok) { const b = await r.json().catch(() => ({})); throw new Error(`${kind}: ${b.error ?? r.status}`); }
+        }
+        await put(row.status, false);
+        say(`✓ ${row.name} (${row.id}) ${p.isNew ? "added" : "updated"}, ${row.status}`);
+      } catch (e) {
+        say(`✗ ${row.name} (${row.id}): ${(e as Error).message}`);
+      }
+    }
+    setBusy(false);
+  }
+
+  const bad = plan?.filter((p) => p.problems.length).length ?? 0;
+  return (
+    <>
+      <p className="text-muted">Add or update many cards at once. Pick a folder that holds <b>cards.csv</b> and the card files: either a folder per card (<code>&lt;id&gt;/card.html</code>, <code>thumb.jpg</code>, <code>download.png</code>) or files named <code>&lt;id&gt;.html</code>, <code>&lt;id&gt;.jpg</code>, <code>&lt;id&gt;.png</code>.</p>
+      <p className="mt-2 text-sm text-muted">CSV columns: <code>{CSV_HEAD.join(",")}</code>. Photo is yes or no, prices in rupees (blank = site price), status live, hidden or draft. A card whose id already exists is updated.</p>
+      <div className="panel mt-4 flex flex-wrap items-center gap-3 p-5">
+        <label className="btn-primary min-h-11 cursor-pointer px-6 text-base">
+          Pick folder
+          <input type="file" className="hidden" multiple {...({ webkitdirectory: "", directory: "" } as Record<string, string>)} onChange={(e) => check([...(e.target.files ?? [])])} />
+        </label>
+        <label className="chip cursor-pointer">
+          or pick files
+          <input type="file" className="hidden" multiple accept=".csv,.html,.jpg,.jpeg,.png" onChange={(e) => check([...(e.target.files ?? [])])} />
+        </label>
+        {files.length > 0 && <span className="text-sm text-muted">{files.length} files picked</span>}
+      </div>
+      {err && <p className="mt-3 text-s">{err}</p>}
+      {plan && (
+        <div className="panel mt-4 overflow-x-auto p-5">
+          <p className="font-bold">{plan.length} cards in the CSV{bad ? `, ${bad} with problems. Fix them and pick again; nothing has been saved.` : ". All checks passed."}</p>
+          <table className="mt-3 w-full min-w-[760px] text-left text-[15px]">
+            <thead><tr className="border-b-2 border-d/10">{["Card", "Festival", "Status", "Sort", "Files", ""].map((h, i) => <th key={i} className="py-2 pr-3">{h}</th>)}</tr></thead>
+            <tbody>
+              {plan.map((p) => (
+                <tr key={p.row.id + p.row.name} className="border-b border-d/5">
+                  <td className="py-2 pr-3"><b>{p.row.name}</b><div className="font-mono text-xs text-muted">{p.row.id} · {p.isNew ? "new" : "update"}</div></td>
+                  <td className="py-2 pr-3">{p.row.festival}</td>
+                  <td className="py-2 pr-3">{p.row.status}</td>
+                  <td className="py-2 pr-3 tabular-nums">{p.row.sort || "1000"}</td>
+                  <td className="py-2 pr-3 text-sm">{(["html", "thumb", "download"] as const).map((k) => <span key={k} className={`mr-1 ${p[k] ? "text-t" : "text-muted"}`}>{p[k] ? "✓" : "–"} {k}</span>)}</td>
+                  <td className="py-2 pr-3 text-sm text-s">{p.problems.join("; ")}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <button className="btn-primary mt-4 min-h-11 px-6 text-base disabled:opacity-50" disabled={busy || bad > 0 || !plan.length} onClick={run}>{busy ? "Uploading…" : `Upload ${plan.length} cards`}</button>
+        </div>
+      )}
+      {log.length > 0 && <div className="panel mt-4 p-5 text-[15px]">{log.map((l, i) => <p key={i} className={l.startsWith("✗") ? "text-s" : ""}>{l}</p>)}{!busy && <p className="mt-2 font-bold">Done. Check the order in Card order.</p>}</div>}
+    </>
+  );
+}

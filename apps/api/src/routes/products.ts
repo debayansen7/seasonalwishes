@@ -29,6 +29,19 @@ export function products(catalog: Catalog) {
     });
   }));
 
+  /** Set the order cards show on the site: ids top to bottom. Sort becomes 10, 20, 30… */
+  r.post("/admin/products/order", limit(30, 60_000), express.json(), wrap(async (req, res) => {
+    if (!isAdmin(req)) return res.status(401).json({ error: "Sign in first." });
+    const ids = Array.isArray(req.body?.ids) ? (req.body.ids as unknown[]).map(String) : [];
+    const all = await catalog.all();
+    const known = new Set(all.map((p) => p.id));
+    if (!ids.length || ids.some((id) => !known.has(id))) return res.status(400).json({ error: "Unknown card in the list." });
+    const rest = all.filter((p) => !ids.includes(p.id)).map((p) => p.id);
+    const order = [...new Set([...ids, ...rest])];
+    await catalog.reorder(order);
+    res.json({ ok: true, order });
+  }));
+
   /** Create or update a card. */
   r.put("/admin/products/:id", limit(60, 60_000), wrap(async (req, res) => {
     if (!isAdmin(req)) return res.status(401).json({ error: "Sign in first." });

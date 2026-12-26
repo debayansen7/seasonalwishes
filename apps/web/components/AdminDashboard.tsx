@@ -1,6 +1,6 @@
 "use client";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Export, Products } from "./AdminBackoffice";
+import { Export, Products, CardOrder, BulkUpload } from "./AdminBackoffice";
 import { Logo } from "./Header";
 
 interface Share { key: string; n: number; pct: number }
@@ -46,7 +46,7 @@ export default function AdminDashboard() {
   const [err, setErr] = useState("");
   const [sort, setSort] = useState("views");
   const [geoCard, setGeoCard] = useState("all");
-  const [tab, setTab] = useState<"stats" | "orders" | "contacts" | "products" | "export">("stats");
+  const [tab, setTab] = useState<"stats" | "orders" | "contacts" | "products" | "bulk" | "order" | "export">("stats");
 
   useEffect(() => { fetch("/api/admin/session").then((r) => r.json()).then(setSession).catch(() => setErr("Can't reach the server.")); }, []);
 
@@ -76,7 +76,7 @@ export default function AdminDashboard() {
   const signOut = async () => { await fetch("/api/admin/logout", { method: "POST" }); setSession({ enabled: true, signedIn: false }); setStats(null); };
   const tabs = (
     <nav className="mb-6 flex gap-1 border-b-2 border-d/10" aria-label="Admin sections">
-      {([["stats", "Card stats"], ["orders", "Orders"], ["contacts", "Customers"], ["products", "Products"], ["export", "Export"]] as const).map(([k, l]) => (
+      {([["stats", "Card stats"], ["orders", "Orders"], ["contacts", "Customers"], ["products", "Products"], ["bulk", "Bulk upload"], ["order", "Card order"], ["export", "Export"]] as const).map(([k, l]) => (
         <button key={k} onClick={() => setTab(k)} aria-current={tab === k ? "page" : undefined}
           className={`-mb-0.5 border-b-[3px] px-4 py-2.5 text-lg font-extrabold ${tab === k ? "border-p text-p" : "border-transparent text-muted hover:text-d"}`}>{l}</button>
       ))}
@@ -86,6 +86,8 @@ export default function AdminDashboard() {
   if (tab === "contacts") return <Shell wide onSignOut={signOut}>{tabs}<Contacts onAuthLost={onAuthLost} /></Shell>;
   if (tab === "orders") return <Shell wide onSignOut={signOut}>{tabs}<Orders onAuthLost={onAuthLost} /></Shell>;
   if (tab === "products") return <Shell wide onSignOut={signOut}>{tabs}<Products onAuthLost={onAuthLost} /></Shell>;
+  if (tab === "bulk") return <Shell wide onSignOut={signOut}>{tabs}<BulkUpload onAuthLost={onAuthLost} /></Shell>;
+  if (tab === "order") return <Shell wide onSignOut={signOut}>{tabs}<CardOrder onAuthLost={onAuthLost} /></Shell>;
   if (tab === "export") return <Shell wide onSignOut={signOut}>{tabs}<Export /></Shell>;
 
   return (
