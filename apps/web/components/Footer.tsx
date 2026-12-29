@@ -17,6 +17,7 @@ export default function Footer() {
           {links.map(([l, h]) => <Link key={h} href={h} className="hover:text-a">{l}</Link>)}
         </nav>
       </div>
+      <p className="wrap border-t border-white/15 py-4 text-center text-sm opacity-75">© 2026, Built with 💗 by <a href="https://www.debayansen.com" className="font-semibold underline hover:text-a" target="_blank" rel="noopener">Debayan Sen</a> · Kolkata</p>
     </footer>
   );
 }
