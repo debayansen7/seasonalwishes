@@ -16,7 +16,7 @@ export const signupSchema = z.object({
   email: z.string().trim().toLowerCase().email().max(254),
   marketingConsent: z.boolean(),
   cardId: z.union([cardIdSchema, z.literal("")]).default(""),
-  source: z.enum(["download", "after_send", "card_end", "site_button"]).default("download"),
+  source: z.enum(["download", "after_send", "card_end", "site_button", "order"]).default("download"),
 }).refine((b) => b.source !== "download" || b.cardId !== "", { message: "Unknown card", path: ["cardId"] });
 
 /** A data: URL of a JPEG/PNG/WebP, max ~1.5 MB. The browser shrinks photos before upload. */

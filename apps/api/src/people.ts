@@ -50,7 +50,7 @@ export interface OrderRow {
 const cardName = (id: string) => CARDS[id]?.name ?? id;
 
 /** Customer lists for the admin page, read through the same stores the site writes to. */
-const SIGNUP_SOURCE: Record<string, string> = { download: "Free download", after_send: "New cards list (Send this card box)", card_end: "New Year list (card they got)", site_button: "New cards list (website button)" };
+const SIGNUP_SOURCE: Record<string, string> = { download: "Free download", after_send: "New cards list (Send this card box)", card_end: "New Year list (card they got)", site_button: "New cards list (website button)", order: "Card order (ticked updates box)" };
 
 export async function contacts(signupStore: Listable<Signup>, sendStore?: Listable<FreeSendRow>): Promise<Contact[]> {
   const [signups, sends] = await Promise.all([signupStore.list(), sendStore ? sendStore.list() : Promise.resolve([])]);

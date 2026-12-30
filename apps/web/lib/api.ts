@@ -23,7 +23,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const api = {
   pricing: () => call<Pricing>("/pricing"),
-  signup: (email: string, marketingConsent: boolean, cardId: string, source: "download" | "after_send" | "card_end" | "site_button" = "download") =>
+  signup: (email: string, marketingConsent: boolean, cardId: string, source: "download" | "after_send" | "card_end" | "site_button" | "order" = "download") =>
     call<{ ok: true }>("/signups", { method: "POST", body: JSON.stringify({ email, marketingConsent, cardId, source }) }),
   createOrder: (b: { cardId: string; tier: Tier; email: string; personalization: Personalization; photo?: string }) =>
     call<{ order: PublicOrder; checkout: Checkout | null; free?: boolean; testMode: boolean }>("/orders", { method: "POST", body: JSON.stringify(b) }),

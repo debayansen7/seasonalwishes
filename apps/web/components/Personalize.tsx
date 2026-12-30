@@ -32,6 +32,7 @@ export default function Personalize({ initialId }: { initialId: string }) {
   const [message, setMessage] = useState("");
   const [photo, setPhoto] = useState<string | null>(null);
   const [email, setEmail] = useState("");
+  const [updates, setUpdates] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [frameKey, setFrameKey] = useState(0);
@@ -85,6 +86,8 @@ export default function Personalize({ initialId }: { initialId: string }) {
         personalization: { to: to.trim(), from: from.trim(), message: message.trim() },
         photo: effTier === "photo" ? photo ?? undefined : undefined,
       });
+      // Optional: only people who ticked the box go on the updates list (with the date they agreed).
+      if (updates && em) api.signup(em, true, cardId, "order").catch(() => {});
       if (!checkout) {
         prefs.addOrder(order.id);
         router.push(`/order/${order.id}?new=1`);
@@ -191,6 +194,10 @@ export default function Personalize({ initialId }: { initialId: string }) {
             <label htmlFor="email" className="mb-1.5 block text-sm font-bold">Your email{free && <span className="font-normal text-muted"> (optional)</span>}</label>
             <input id="email" type="email" inputMode="email" autoComplete="email" className="field" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
             <p className="mt-1 text-xs text-muted">{free ? "We'll email you the card link so you don't lose it. No spam." : "For your receipt and card link. No spam."}</p>
+            <label className="mt-3 flex items-start gap-3 text-sm text-muted">
+              <input type="checkbox" checked={updates} onChange={(e) => setUpdates(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-p" />
+              <span>Email me new cards and offers later (optional). Unsubscribe anytime.</span>
+            </label>
           </div>
 
           {!free && provider === "mock" && <p className="rounded-xl bg-p/10 p-3 text-sm font-semibold text-p">Test checkout on this computer: no money is taken. Live payments start once Razorpay keys are added.</p>}
