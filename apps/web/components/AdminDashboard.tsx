@@ -8,7 +8,7 @@ interface Share { key: string; n: number; pct: number }
 interface CardStats {
   id: string; name: string; views: number; viewsBy: Record<string, number>; viewers: number; openers: number; openRate: number;
   shares: number; shareMethods: Record<string, number>; sharers: number; notShared: number; shareRate: number;
-  reached: number; maxHops: number; avgHops: number; perSharer: number; personalize: number; checkouts: number; purchases: number;
+  reached: number; maxHops: number; avgHops: number; perSharer: number; personalize: number; checkouts: number; purchases: number; freeNames?: number;
   rating: { avg: number; count: number; dist: number[] }; favourites: number; countries: Share[]; cities: Share[];
 }
 interface Stats {
@@ -114,7 +114,7 @@ export default function AdminDashboard() {
             <Tile label="Shared it" value={t.sharers} sub={`${t.shareRate}% of devices · ${t.notShared} didn't share`} />
             <Tile label="Reached through shares" value={t.reached} sub={`${t.perSharer} per sharer · longest chain ${t.maxHops} hops`} />
             <Tile label="Personalise clicks" value={t.personalize} sub={`${t.checkouts} checkouts started`} />
-            <Tile label="Paid cards" value={t.purchases} />
+            <Tile label="Paid cards" value={t.purchases} sub={`${t.freeNames ?? 0} free name cards`} />
             <Tile label="Poll rating" value={t.rating.count ? `${t.rating.avg.toFixed(1)}★` : "–"} sub={`${t.rating.count} ratings · ${t.favourites} favourite votes`} />
             <Tile label="Countries" value={t.countries.filter((c) => c.key !== "Unknown" && c.key !== "LOCAL").length} sub={t.countries[0] ? `Top: ${countryName(t.countries[0].key)} ${t.countries[0].pct}%` : ""} />
           </div>

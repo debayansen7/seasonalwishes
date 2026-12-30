@@ -23,6 +23,7 @@ export interface CardStats {
   personalize: number;
   checkouts: number;
   purchases: number;
+  freeNames: number;
   rating: { avg: number; count: number; dist: number[] };
   favourites: number;
   countries: Share[];
@@ -89,6 +90,7 @@ function cardStats(id: string, evs: CardEvent[], ratings: Rating[], favs: Favour
     personalize: by("personalize_click").length,
     checkouts: by("begin_checkout").length,
     purchases: by("purchase").length,
+    freeNames: by("free_name_card").length,
     rating: { avg: rs.length ? Math.round((rs.reduce((a, r) => a + r.stars, 0) / rs.length) * 10) / 10 : 0, count: rs.length, dist },
     favourites: favs.filter((f) => f.cardId === id).length,
     ...geoSplit(evs),

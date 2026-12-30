@@ -13,7 +13,7 @@ export function deviceId() {
 }
 
 /** Site events about a card also go to our own server log, for the admin page. */
-const SERVER_EVENTS = new Set(["card_share", "begin_checkout", "purchase", "card_rate", "card_favourite"]);
+const SERVER_EVENTS = new Set(["card_share", "begin_checkout", "purchase", "free_name_card", "card_rate", "card_favourite"]);
 
 /** GA4 event if analytics is loaded (see app/layout.tsx); otherwise a console note in development. */
 export function track(name: string, params: Record<string, string | number> = {}) {
