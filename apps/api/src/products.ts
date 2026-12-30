@@ -65,8 +65,9 @@ export const ADDED: Product[] = [
   seed(8, "light-up-our-home", "Light Up Our Home", "newyear", "Drag the flame across the diyas", false, "May every corner of your home glow with health, laughter and love this year. Happy New Year!"),
   seed(9, "dinner-is-served", "Dinner Is Served", "newyear", "Tap each dish to lift the lid", false, "Here’s to more Sunday lunches, second helpings and full tables in 2027. Happy New Year, family!"),
   seed(10, "blessings-for-2027", "Blessings for 2027", "newyear", "Press and hold the doors", false, "May the elders’ blessings and the little ones’ laughter fill your home. Happy 2027!"),
-  // 30 Dec: the 31 December card. Sort 0 puts it first.
-  seed(0, "last-light", "The Last Light of 2026", "newyear", "Carry the last light of 2026 across to 2027", false, "May the last light of 2026 carry you safely into a bright 2027. Happy New Year!"),
+  // 30 Dec: Midnight Train first, Last Light second.
+  seed(0, "midnight-train", "The Midnight Train to 2027", "newyear", "Tap to punch your ticket", false, "I saved you the window seat. The last train to 2027 leaves at midnight. Happy New Year!"),
+  seed(0.5, "last-light", "The Last Light of 2026", "newyear", "Carry the last light of 2026 across to 2027", false, "May the last light of 2026 carry you safely into a bright 2027. Happy New Year!"),
 ];
 
 const rupees = z.number().min(1).max(100000).transform((r) => Math.round(r * 100));
@@ -79,7 +80,7 @@ export const productInput = z.object({
   priceName: rupees.nullable().optional(),
   pricePhoto: rupees.nullable().optional(),
   status: z.enum(["live", "hidden", "draft"]),
-  sort: z.number().int().min(0).max(100000).default(1000),
+  sort: z.number().min(0).max(100000).default(1000),
 });
 export const productId = z.string().regex(/^[a-z0-9][a-z0-9-]{1,39}$/, "Id: lowercase letters, numbers and dashes, e.g. diwali-diyas");
 
