@@ -50,7 +50,14 @@ export default function ShareSheet({ open, onClose, cardId, orderId, to }: Props
     track("card_share", { card_id: cardId, method: a, personalized: orderId ? "yes" : "no" });
     if (a !== "image") setSent(true);
     try {
-      if (a === "whatsapp") window.open(`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`, "_blank", "noopener");
+      if (a === "whatsapp") {
+        const msg = encodeURIComponent(`${text} ${url}`);
+        const web = `https://wa.me/?text=${msg}`;
+        // wa.me opens whichever WhatsApp the phone has set as default, often WhatsApp Business.
+        // On Android, ask for regular WhatsApp first; phones without it fall back to wa.me.
+        if (/Android/i.test(navigator.userAgent)) location.href = `intent://send?text=${msg}#Intent;scheme=whatsapp;package=com.whatsapp;S.browser_fallback_url=${encodeURIComponent(web)};end`;
+        else window.open(web, "_blank", "noopener");
+      }
       else if (a === "native") await navigator.share({ title: card.name, text, url }).catch(() => {});
       else if (a === "copy") { await navigator.clipboard.writeText(url); toast("Link copied"); }
       else if (a === "image") {
