@@ -285,7 +285,7 @@ document.fonts.addEventListener('loadingdone',fitWords);
 const F0=fonts();
 if(Q.has('open')||Q.has('edit'))F0.then(()=>{arrive(performance.now(),true);if(Q.has('edit'))$('go').click()});
 </script>
-<script>(function(){function set(d){S.to=(d.to||'').slice(0,22);S.from=(d.from||'').slice(0,24);if(d.msg)S.msg=d.msg.slice(0,130);try{words();form(performance.now(),true)}catch(e){}}
+<script>(function(){function set(d){S.to=(d.to||'').slice(0,22);S.from=(d.from||'').slice(0,24);if(d.msg)S.msg=d.msg.slice(0,130);try{words();fitWords();if(phase==='sky'){st=[];form(performance.now(),true)}}catch(e){}}
 var id=new URLSearchParams(location.search).get('p');if(id){fetch('/api/p/'+encodeURIComponent(id)).then(function(r){return r.ok?r.json():null}).then(function(d){if(d)set(d)}).catch(function(){})}
 addEventListener('message',function(e){if(e.origin!==location.origin)return;var d=e.data;if(!d||d.sw!=='preview')return;set(d)});
 if(window.parent!==window)try{window.parent.postMessage({sw:'ready'},location.origin)}catch(e){}})();</script>
