@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { SETTINGS } from "@/lib/settings";
+import { SETTINGS, freeNames } from "@/lib/settings";
 import { CARDS, thumbUrl } from "@/lib/catalog";
 import { Price } from "./Currency";
 import Fireworks from "./Fireworks";
@@ -182,7 +182,7 @@ function ForEveryone() {
   return (
     <section className="pb-[60px] md:pb-[90px]">
       <div className="wrap grid gap-4 md:grid-cols-3">
-        {[["Easy for Nani", "Big text. One tap and it plays. Nothing to install."], ["Warm for Mom and Dad", "Their name and your message, for ₹99 if you like."], ["Cool for the group chat", "Every card opens its own way. Shake it, tear it, light it."]].map(([h, p]) => (
+        {[["Easy for Nani", "Big text. One tap and it plays. Nothing to install."], ["Warm for Mom and Dad", "Their name and your message on the card. Free this New Year."], ["Cool for the group chat", "Every card opens its own way. Shake it, tear it, light it."]].map(([h, p]) => (
           <div key={h} className="rounded-[26px] border border-white/10 bg-white/[.07] p-6 text-white">
             <h3 className={`text-[28px] leading-tight ${GOLD}`}>{h}</h3>
             <p className="mt-2 text-lg text-[#d9dbe3]">{p}</p>
@@ -208,13 +208,13 @@ function Pricing() {
   const photoCard = CARDS.find((c) => c.occasion === "newyear" && c.photo)?.id;
   const plans = [
     { name: "Free", price: <>₹0</>, items: ["Any card, opens its own way", "Send on WhatsApp or copy the link", "No sign up"], cta: ["/cards?occasion=newyear", "Send free", "btn-wa"] },
-    { name: "Their name", price: <Price />, items: ["Their name on the card", "Your own message", "A private link just for them"], cta: ["/make", "Add their name", "btn-gold"] },
+    { name: "Their name", price: <Price />, items: freeNames() ? ["Their name on the card", "Your own message", "Free until 10 January"] : ["Their name on the card", "Your own message", "A private link just for them"], cta: ["/make", "Add their name", "btn-gold"] },
     { name: "With a photo", price: <Price tier="photo" />, items: ["Everything in Their name", "Your photo inside the card", "On photo cards only"], cta: [photoCard ? `/make/${photoCard}?photo=1` : "/make", "Add a photo", "btn-gold"] },
   ]; 
   return (
     <section className="pb-[60px] md:pb-[90px]">
       <div className="wrap">
-        <Head k="Prices" title="Free, or" hl="make it personal." p="Sending is always free. Pay only if you want their name or your photo on it." />
+        <Head k="Prices" title="Free, or" hl="make it personal." p={freeNames() ? "New Year offer: their name on any card is free until 10 January. Only photo cards cost ₹199." : "Sending is always free. Pay only if you want their name or your photo on it."} />
         <div className="mx-auto grid max-w-[1040px] gap-4 md:grid-cols-3 md:gap-5">
           {plans.map((pl, i) => (
             <div key={pl.name} className={`flex flex-col rounded-[26px] border p-6 text-white ${i === 0 ? "border-[#f5c451]/60 bg-white/[.09]" : "border-white/10 bg-white/[.06]"}`}>

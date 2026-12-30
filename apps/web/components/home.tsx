@@ -80,7 +80,7 @@ export default function Home({ layout }: { layout?: HomeLayout }) {
           </p>
           <div className="my-7 flex flex-wrap gap-4 [&>*]:w-full sm:[&>*]:w-auto">
             <Link href="/cards" className="btn-wa">Send free on WhatsApp</Link>
-            {SETTINGS.paidOpen && <Link href="/make" className="btn-ghost">Add their name · ₹99</Link>}
+            {SETTINGS.paidOpen && <Link href="/make" className="btn-ghost">Add their name · <Price /></Link>}
           </div>
           <div className="flex items-center gap-3.5 text-base font-bold">
             <div className="flex [&>*]:-ml-3 [&>*]:border-[3px] [&>*]:border-bg">

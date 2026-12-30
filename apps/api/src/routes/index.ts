@@ -2,7 +2,7 @@ import express, { Router, type Request, type Response, type NextFunction } from 
 import fs from "node:fs";
 import { z } from "zod";
 import { CARDS } from "../cards.js";
-import { TIERS, config } from "../config.js";
+import { TIERS, config, freeNames } from "../config.js";
 import { newId } from "../ids.js";
 import type { EmailProvider } from "../providers/email.js";
 import { hmacHex, safeEq, type PaymentProvider } from "../providers/payment.js";
@@ -45,6 +45,7 @@ const publicOrder = (o: Order) => ({
   personalization: o.personalization,
   hasPhoto: !!o.photo,
   paidAt: o.paidAt,
+  emailed: !!o.email,
 });
 
 /** Tiny in-memory rate limit per IP, enough to stop someone hammering order creation. */
@@ -75,7 +76,7 @@ export function routes(d: Deps) {
     if (o.status === "paid" || o.status === "refunded") return o;
     const paid: Order = { ...o, status: "paid", paymentId, paidAt: now(), failReason: null };
     await d.orders.put(paid);
-    d.email.sendOrderReceipt(o.email, paid, { cardUrl: `${config.siteUrl}/w/${o.id}`, orderUrl: `${config.siteUrl}/order/${o.id}`, cardName: CARDS[o.cardId]?.name ?? "Your card" }).catch((e) => console.error("[email] receipt failed", e));
+    if (o.email) d.email.sendOrderReceipt(o.email, paid, { cardUrl: `${config.siteUrl}/w/${o.id}`, orderUrl: `${config.siteUrl}/order/${o.id}`, cardName: CARDS[o.cardId]?.name ?? "Your card" }).catch((e) => console.error("[email] receipt failed", e));
     return paid;
   };
 
@@ -128,7 +129,10 @@ export function routes(d: Deps) {
   });
 
   r.get("/pricing", (_req, res) => {
-    res.json({ tiers: TIERS, testMode: d.payments.isTestMode, provider: d.payments.name });
+    const free = freeNames();
+    const tiers = free ? { ...TIERS, name: { ...TIERS.name, amount: 0, label: "Free" } } : TIERS;
+    res.set("cache-control", "no-store");
+    res.json({ tiers, testMode: d.payments.isTestMode, provider: d.payments.name, freeNames: free });
   });
 
   /** Free download email step. Idempotent per email. */
@@ -166,6 +170,12 @@ export function routes(d: Deps) {
         personalization: body.personalization, photo, status: "pending", provider: d.payments.name,
         providerRef: null, paymentId: null, createdAt: now(), paidAt: null,
       };
+      // New Year offer: a free name card needs no payment. It gets its private link straight away.
+      if (amount === 0) {
+        const done = await markPaid({ ...order, provider: "free" }, "free");
+        return res.status(201).json({ order: publicOrder(done), checkout: null, free: true, testMode: d.payments.isTestMode });
+      }
+      if (!body.email) return res.status(400).json({ error: "Enter a valid email for your receipt" });
       const checkout = await d.payments.createCheckout(order);
       order.providerRef = checkout.checkoutId;
       await d.orders.put(order);

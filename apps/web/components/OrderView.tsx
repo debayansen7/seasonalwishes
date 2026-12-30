@@ -52,7 +52,7 @@ export default function OrderView({ id }: { id: string }) {
           <CardFrame src={`/play/${order.cardId}.html?p=${encodeURIComponent(order.id)}&mute`} title="Your personalised card" />
         </div>
         <div>
-          <p className="kicker">{fresh ? "Paid. Thank you!" : "Your card"}</p>
+          <p className="kicker">{fresh ? (order.amount ? "Paid. Thank you!" : "Free New Year card") : "Your card"}</p>
           <h1 className="text-5xl">{order.personalization.to ? `Ready for ${order.personalization.to}` : "Your card is ready"}</h1>
           <p className="mt-3 text-lg text-muted">{card?.name}. Send them this private link. It opens the card with their name{order.hasPhoto ? ", your message and your photo" : " and your message"}.</p>
           <div className="mt-5 flex items-center gap-2 rounded-2xl bg-white p-2 pl-4 ring-1 ring-d/10">
@@ -63,7 +63,7 @@ export default function OrderView({ id }: { id: string }) {
             <button className="btn-wa" onClick={() => setOpen(true)}>Send on WhatsApp</button>
             <Link href="/cards" className="btn-ghost">Make another card</Link>
           </div>
-          <p className="mt-4 text-sm text-muted">We've emailed you this link too. Order code: {order.id}</p>
+          <p className="mt-4 text-sm text-muted">{order.emailed === false ? "Keep this page or copy the link: we didn't take an email." : "We've emailed you this link too."} Order code: {order.id}</p>
         </div>
       </div>
       <ShareSheet open={open} onClose={() => setOpen(false)} cardId={order.cardId} orderId={order.id} to={order.personalization.to} />

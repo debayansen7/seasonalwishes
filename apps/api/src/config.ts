@@ -4,6 +4,13 @@ import os from "node:os";
 export type Tier = "name" | "photo";
 
 /** Prices in paise. Change here only. Decided 20 Dec 2026: ₹99 name + message, ₹199 with a photo. */
+/**
+ * New Year offer: the name tier is free on every card until this time (India). Photo cards keep their price.
+ * After it, the name tier goes back to its normal price by itself. To end it early, set an earlier date and deploy.
+ */
+export const FREE_NAMES_UNTIL = Date.parse("2027-01-10T23:59:59+05:30");
+export const freeNames = () => Date.now() < FREE_NAMES_UNTIL;
+
 export const TIERS: Record<Tier, { amount: number; label: string; title: string }> = {
   name: { amount: 9900, label: "₹99", title: "Name and message" },
   photo: { amount: 19900, label: "₹199", title: "Name, message and photo" },

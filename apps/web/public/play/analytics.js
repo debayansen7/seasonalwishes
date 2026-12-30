@@ -35,7 +35,11 @@ window.SW_GA_ID = window.SW_GA_ID || 'G-S4MJDX90E7';
     s.async = true; s.src = 'https://www.googletagmanager.com/gtag/js?id=' + window.SW_GA_ID;
     document.head.appendChild(s);
     gtag('js', new Date());
-    gtag('config', window.SW_GA_ID, { send_page_view: true });
+    // Names and messages can sit in a card's link (?to=, ?msg=...). Google only gets the address without them.
+    var keep = /^(utm_[a-z]+|ref|d|src)$/;
+    var clean = new URL(location.href);
+    Array.from(clean.searchParams.keys()).forEach(function (k) { if (!keep.test(k)) clean.searchParams.delete(k); });
+    gtag('config', window.SW_GA_ID, { send_page_view: true, page_location: clean.toString() });
   }
   // Where this card is being seen: on its own link (direct), as a preview on the site (site), or inside a paid private link (paid).
   var ctx = 'direct';

@@ -25,3 +25,12 @@ export const SETTINGS = {
 };
 
 export type Tier = "name" | "photo";
+
+/**
+ * New Year offer: adding a name is free on every card until this time (India); photo cards keep their price.
+ * Must match FREE_NAMES_UNTIL in apps/api/src/config.ts, which is what actually charges.
+ */
+export const FREE_NAMES_UNTIL = Date.parse("2027-01-10T23:59:59+05:30");
+export const freeNames = () => Date.now() < FREE_NAMES_UNTIL;
+/** Fallback labels with the offer applied. */
+export const fallbackPrices = (): Record<Tier, string> => ({ ...SETTINGS.prices, ...(freeNames() ? { name: "Free" } : {}) });

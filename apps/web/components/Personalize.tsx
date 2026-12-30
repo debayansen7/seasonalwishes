@@ -7,7 +7,7 @@ import { CARDS, getCard, playUrl, thumbUrl } from "@/lib/catalog";
 import { CheckoutClosed, openCheckout } from "@/lib/payments";
 import { shrinkPhoto } from "@/lib/photo";
 import { prefs } from "@/lib/prefs";
-import type { Tier } from "@/lib/settings";
+import { freeNames, type Tier } from "@/lib/settings";
 import { track } from "@/lib/track";
 import CardFrame from "./CardFrame";
 import { usePricing } from "./Currency";
@@ -25,7 +25,7 @@ export default function Personalize({ initialId }: { initialId: string }) {
   const card = getCard(cardId)!;
   // A card can have its own price (admin > Products).
   const rs = (p: number | null | undefined) => (p ? `₹${(p / 100).toLocaleString("en-IN")}` : null);
-  const labels = { name: rs(card.prices?.name) ?? siteLabels.name, photo: rs(card.prices?.photo) ?? siteLabels.photo };
+  const labels = { name: freeNames() ? "Free" : rs(card.prices?.name) ?? siteLabels.name, photo: rs(card.prices?.photo) ?? siteLabels.photo };
   const [tier, setTier] = useState<Tier>(search.get("photo") && card.photo ? "photo" : "name");
   const [to, setTo] = useState("");
   const [from, setFrom] = useState("");
@@ -39,6 +39,8 @@ export default function Personalize({ initialId }: { initialId: string }) {
   const fileRef = useRef<HTMLInputElement>(null);
 
   const effTier: Tier = card.photo ? tier : "name";
+  // New Year offer: name cards cost nothing, so no checkout and the email is optional.
+  const free = effTier === "name" && freeNames();
   useEffect(() => { setEmail(prefs.email() ?? ""); }, []);
   useEffect(() => { window.history.replaceState(null, "", `/make/${cardId}${effTier === "photo" ? "?photo=1" : ""}`); }, [cardId, effTier]);
 
@@ -72,16 +74,22 @@ export default function Personalize({ initialId }: { initialId: string }) {
     if (!to.trim() && !from.trim()) return setError("Add their name (or yours) first.");
     if (effTier === "photo" && !photo) return setError("Add a photo, or switch to the name-only option.");
     const em = email.trim().toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) return setError("Enter your email so we can send your receipt and card link.");
-    prefs.setEmail(em);
-    track("begin_checkout", { card_id: cardId, tier: effTier, value: effTier === "photo" ? 199 : 99, currency: "INR" });
-    setBusy("Starting secure checkout…");
+    const okEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em);
+    if (!(free && !em) && !okEmail) return setError(free ? "That email doesn't look right. Fix it, or leave it empty." : "Enter your email so we can send your receipt and card link.");
+    if (em) prefs.setEmail(em);
+    track(free ? "free_name_card" : "begin_checkout", { card_id: cardId, tier: effTier, value: free ? 0 : effTier === "photo" ? 199 : 99, currency: "INR" });
+    setBusy(free ? "Making your card…" : "Starting secure checkout…");
     try {
       const { order, checkout } = await api.createOrder({
         cardId, tier: effTier, email: em,
         personalization: { to: to.trim(), from: from.trim(), message: message.trim() },
         photo: effTier === "photo" ? photo ?? undefined : undefined,
       });
+      if (!checkout) {
+        prefs.addOrder(order.id);
+        router.push(`/order/${order.id}?new=1`);
+        return;
+      }
       setBusy("Waiting for payment…");
       const payload = await openCheckout(checkout, { description: `${card.name} for ${to.trim() || "you"}`, email: em });
       setBusy("Confirming payment…");
@@ -180,22 +188,22 @@ export default function Personalize({ initialId }: { initialId: string }) {
           )}
 
           <div>
-            <label htmlFor="email" className="mb-1.5 block text-sm font-bold">Your email</label>
+            <label htmlFor="email" className="mb-1.5 block text-sm font-bold">Your email{free && <span className="font-normal text-muted"> (optional)</span>}</label>
             <input id="email" type="email" inputMode="email" autoComplete="email" className="field" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
-            <p className="mt-1 text-xs text-muted">For your receipt and card link. No spam.</p>
+            <p className="mt-1 text-xs text-muted">{free ? "We'll email you the card link so you don't lose it. No spam." : "For your receipt and card link. No spam."}</p>
           </div>
 
-          {provider === "mock" && <p className="rounded-xl bg-p/10 p-3 text-sm font-semibold text-p">Test checkout on this computer: no money is taken. Live payments start once Razorpay keys are added.</p>}
-          {provider === "razorpay" && testMode && <p className="rounded-xl bg-p/10 p-3 text-sm font-semibold text-p">Razorpay test mode: use a test card or UPI success@razorpay. No money is taken.</p>}
+          {!free && provider === "mock" && <p className="rounded-xl bg-p/10 p-3 text-sm font-semibold text-p">Test checkout on this computer: no money is taken. Live payments start once Razorpay keys are added.</p>}
+          {!free && provider === "razorpay" && testMode && <p className="rounded-xl bg-p/10 p-3 text-sm font-semibold text-p">Razorpay test mode: use a test card or UPI success@razorpay. No money is taken.</p>}
           {error && <p className="text-sm font-semibold text-[#e11d48]" role="alert">{error}</p>}
 
           <div className="sticky bottom-3 z-10 rounded-2xl bg-white/95 p-3 shadow-[0_10px_30px_rgba(0,0,0,.15)] backdrop-blur md:static md:bg-transparent md:p-0 md:shadow-none">
             <button className="btn-primary w-full" disabled={!!busy || !ready}>
-              {busy ?? `Pay ${labels[effTier]} and get the link`}
+              {busy ?? (free ? "Get my free card link" : `Pay ${labels[effTier]} and get the link`)}
             </button>
-            <p className="mt-2 text-center text-xs text-muted">UPI, cards and netbanking via Razorpay. <Link href="/refunds" className="underline">Refunds</Link></p>
+            <p className="mt-2 text-center text-xs text-muted">{free ? "New Year offer: adding a name is free until 10 January." : <>UPI, cards and netbanking via Razorpay. <Link href="/refunds" className="underline">Refunds</Link></>}</p>
           </div>
-          <p className="text-sm text-muted">Just want to send it plain? <Link href={`/cards/${cardId}`} className="font-bold underline">It&apos;s free.</Link></p>
+          {!free && <p className="text-sm text-muted">Just want to send it plain? <Link href={`/cards/${cardId}`} className="font-bold underline">It&apos;s free.</Link></p>}
         </form>
       </div>
     </section>

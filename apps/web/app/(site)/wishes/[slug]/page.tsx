@@ -46,7 +46,7 @@ export default async function Page({ params }: { params: P }) {
         <ol className="list-decimal space-y-1 pl-5 text-muted">
           <li>Pick a card above and open it.</li>
           <li>Tap Send free to share the link on WhatsApp, or download the image for your Status.</li>
-          <li>Want their name on it? Add it for ₹99.</li>
+          <li>Want their name on it? It&apos;s free this New Year.</li>
         </ol>
         <Link href="/cards" className="mt-4 inline-block rounded-full bg-pine px-5 py-2 font-bold text-white">See all cards</Link>
       </section>

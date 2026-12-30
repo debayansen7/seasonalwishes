@@ -12,7 +12,7 @@ import { seasonBootScript, seasonForDate, seasonVars } from "@/lib/seasons";
 
 export const metadata: Metadata = {
   title: { default: "SeasonalWishes: free animated cards for every festival", template: "%s | SeasonalWishes" },
-  description: "Free interactive greeting cards that open like a gift. Send free on WhatsApp, or add their name and your photo from ₹99.",
+  description: "Free interactive greeting cards that open like a gift. Send free on WhatsApp, or add their name and your photo.",
   metadataBase: new URL(process.env.SITE_URL ?? "http://localhost:3000"),
   icons: {
     icon: [

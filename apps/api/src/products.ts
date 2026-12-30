@@ -3,7 +3,7 @@ import fsp from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
 import { CARDS } from "./cards.js";
-import { TIERS, config, type Tier } from "./config.js";
+import { TIERS, config, freeNames, type Tier } from "./config.js";
 
 /**
  * A card for sale. The card itself is an HTML file: built-in ones ship in apps/web/public/play,
@@ -64,7 +64,9 @@ export const ADDED: Product[] = [
   seed(7, "family-to-yours", "From Our Family to Yours", "newyear", "Wipe the dust off the frame", true, "From all of us to all of you: a year full of togetherness. Happy New Year 2027!"),
   seed(8, "light-up-our-home", "Light Up Our Home", "newyear", "Drag the flame across the diyas", false, "May every corner of your home glow with health, laughter and love this year. Happy New Year!"),
   seed(9, "dinner-is-served", "Dinner Is Served", "newyear", "Tap each dish to lift the lid", false, "Here’s to more Sunday lunches, second helpings and full tables in 2027. Happy New Year, family!"),
-  seed(10, "blessings-for-2027", "Blessings for 2027", "newyear", "Press and hold the lamp", false, "May the elders’ blessings and the little ones’ laughter fill your home. Happy 2027!"),
+  seed(10, "blessings-for-2027", "Blessings for 2027", "newyear", "Press and hold the doors", false, "May the elders’ blessings and the little ones’ laughter fill your home. Happy 2027!"),
+  // 30 Dec: the 31 December card. Sort 0 puts it first.
+  seed(0, "last-light", "The Last Light of 2026", "newyear", "Carry the last light of 2026 across to 2027", false, "May the last light of 2026 carry you safely into a bright 2027. Happy New Year!"),
 ];
 
 const rupees = z.number().min(1).max(100000).transform((r) => Math.round(r * 100));
@@ -133,6 +135,9 @@ export class Catalog {
       if (!rows.length) for (const p of SEED) await this.store.put(p);
       const have = new Set((rows.length ? rows : SEED).map((p) => p.id));
       for (const p of ADDED) if (!have.has(p.id)) await this.store.put(p);
+      // 30 Dec: the Blessings hint said "hold the lamp" while the lamp is hidden behind the doors.
+      const bl = await this.store.get("blessings-for-2027");
+      if (bl?.reveal === "Press and hold the lamp") await this.store.put({ ...bl, reveal: "Press and hold the doors", updatedAt: new Date().toISOString() });
       await this.sync();
     })().catch((e) => { this.ready = null; throw e; });
     return this.ready;
@@ -151,6 +156,7 @@ export class Catalog {
   /** What this card costs, in paise. */
   async price(id: string, tier: Tier) {
     const p = await this.get(id);
+    if (tier === "name" && freeNames()) return 0;
     return p?.prices?.[tier] ?? TIERS[tier].amount;
   }
 
@@ -178,5 +184,5 @@ const bySort = (a: Product, b: Product) => a.sort - b.sort || a.name.localeCompa
 export const publicProduct = (p: Product) => ({
   id: p.id, name: p.name, occasion: p.occasion, occasionName: OCCASION_NAMES[p.occasion] ?? p.occasion.replace(/(^|-)(\w)/g, (_, s, c) => (s ? " " : "") + c.toUpperCase()),
   reveal: p.reveal, message: p.message, photo: p.photo,
-  prices: { name: p.prices.name ?? TIERS.name.amount, photo: p.photo ? (p.prices.photo ?? TIERS.photo.amount) : null },
+  prices: { name: freeNames() ? 0 : p.prices.name ?? TIERS.name.amount, photo: p.photo ? (p.prices.photo ?? TIERS.photo.amount) : null },
 });

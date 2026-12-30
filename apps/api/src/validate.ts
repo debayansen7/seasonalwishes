@@ -29,10 +29,11 @@ export const orderSchema = z
   .object({
     cardId: cardIdSchema,
     tier: z.enum(["name", "photo"]),
-    email: z.string().trim().toLowerCase().email("Enter a valid email for your receipt").max(254),
+    // Optional only for free name cards (New Year offer); paid orders are refused without it in routes/index.ts.
+    email: z.union([z.string().trim().toLowerCase().email("Enter a valid email for your receipt").max(254), z.literal("")]).default(""),
     personalization: personalizationSchema,
     photo: photoSchema.optional(),
   })
   .refine((o) => o.personalization.to || o.personalization.from, { message: "Add the recipient's name or yours." })
-  .refine((o) => o.tier === "name" || !!o.photo, { message: "Add a photo, or pick the ₹99 option." })
+  .refine((o) => o.tier === "name" || !!o.photo, { message: "Add a photo, or pick the name-only option." })
   .refine((o) => o.tier === "name" || CARDS[o.cardId]?.photo, { message: "This card has no photo slot." });
