@@ -32,5 +32,9 @@ export type Tier = "name" | "photo";
  */
 export const FREE_NAMES_UNTIL = Date.parse("2027-01-10T23:59:59+05:30");
 export const freeNames = () => Date.now() < FREE_NAMES_UNTIL;
+/** New Year offer price for photo cards, in rupees. Must match PHOTO_OFFER in apps/api/src/config.ts. */
+export const PHOTO_OFFER = { rupees: 95, until: FREE_NAMES_UNTIL };
+export const photoOffer = () => Date.now() < PHOTO_OFFER.until;
+export const photoRupees = () => (photoOffer() ? PHOTO_OFFER.rupees : 199);
 /** Fallback labels with the offer applied. */
-export const fallbackPrices = (): Record<Tier, string> => ({ ...SETTINGS.prices, ...(freeNames() ? { name: "Free" } : {}) });
+export const fallbackPrices = (): Record<Tier, string> => ({ ...SETTINGS.prices, ...(freeNames() ? { name: "Free" } : {}), photo: `₹${photoRupees()}` });

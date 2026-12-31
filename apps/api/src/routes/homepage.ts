@@ -7,7 +7,7 @@ import { isAdmin, limit } from "./insights.js";
  * Homepage layout (admin > Homepage): which sections show, in what order, and the hero text.
  * Saved in the "settings" store under id "home". Changes show on the next page load, no deploy needed.
  */
-export const SECTION_IDS = ["hero", "cards", "steps", "pricing", "photo", "everyone", "faq", "next"] as const;
+export const SECTION_IDS = ["hero", "photo", "cards", "steps", "pricing", "everyone", "faq", "next"] as const;
 export type SectionId = (typeof SECTION_IDS)[number];
 
 export interface HomeLayout {

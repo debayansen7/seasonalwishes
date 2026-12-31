@@ -2,7 +2,7 @@ import express, { Router, type Request, type Response, type NextFunction } from 
 import fs from "node:fs";
 import { z } from "zod";
 import { CARDS } from "../cards.js";
-import { TIERS, config, freeNames } from "../config.js";
+import { PHOTO_OFFER, TIERS, config, freeNames, photoOffer } from "../config.js";
 import { newId } from "../ids.js";
 import type { EmailProvider } from "../providers/email.js";
 import { hmacHex, safeEq, type PaymentProvider } from "../providers/payment.js";
@@ -130,7 +130,10 @@ export function routes(d: Deps) {
 
   r.get("/pricing", (_req, res) => {
     const free = freeNames();
-    const tiers = free ? { ...TIERS, name: { ...TIERS.name, amount: 0, label: "Free" } } : TIERS;
+    const tiers = {
+      name: free ? { ...TIERS.name, amount: 0, label: "Free" } : TIERS.name,
+      photo: photoOffer() ? { ...TIERS.photo, amount: PHOTO_OFFER.amount, label: `₹${PHOTO_OFFER.amount / 100}` } : TIERS.photo,
+    };
     res.set("cache-control", "no-store");
     res.json({ tiers, testMode: d.payments.isTestMode, provider: d.payments.name, freeNames: free });
   });

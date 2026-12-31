@@ -51,10 +51,15 @@ export function setCatalog(list: Card[] | null | undefined) {
   syncOccasions();
 }
 
+/** Festivals that are over for this year. Their cards leave the lists and the home page; their own pages, sent links and orders keep working. */
+export const RESTING: Occasion[] = ["christmas"];
+/** The cards to show in lists and pickers. */
+export const listedCards = () => CARDS.filter((c) => !RESTING.includes(c.occasion));
+
 export const getCard = (id: string) => CARDS.find((c) => c.id === id) ?? null;
 export const DEFAULT_CARD_ID = "winter-village";
-/** The first live card (Winter Village unless it's hidden). */
-export const defaultCardId = () => (getCard(DEFAULT_CARD_ID) ? DEFAULT_CARD_ID : CARDS[0]?.id ?? DEFAULT_CARD_ID);
+/** The first card in the lists. */
+export const defaultCardId = () => listedCards()[0]?.id ?? CARDS[0]?.id ?? DEFAULT_CARD_ID;
 export const playUrl = (id: string, q = "") => `/play/${id}.html${q ? `?${q}` : ""}`;
 export const thumbUrl = (id: string) => `/play/thumbs/${id}.jpg`;
 export const downloadUrl = (id: string) => `/play/download/${id}.png`;

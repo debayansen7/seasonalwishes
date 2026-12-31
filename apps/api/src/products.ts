@@ -3,7 +3,7 @@ import fsp from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
 import { CARDS } from "./cards.js";
-import { TIERS, config, freeNames, type Tier } from "./config.js";
+import { PHOTO_OFFER, TIERS, config, freeNames, photoOffer, type Tier } from "./config.js";
 
 /**
  * A card for sale. The card itself is an HTML file: built-in ones ship in apps/web/public/play,
@@ -20,6 +20,8 @@ export interface Product {
   message: string;
   /** Has a photo slot (offers the photo tier). */
   photo: boolean;
+  /** Set once when a later release gave this card its photo slot, so turning it off in admin sticks. */
+  photoSince?: string;
   /** Prices in paise for this card. Missing = the site-wide price in config.ts. */
   prices: Partial<Record<Tier, number>>;
   /** live = on the site and on sale. hidden = off the site, old links keep working. draft = being set up. */
@@ -139,6 +141,11 @@ export class Catalog {
       // 30 Dec: the Blessings hint said "hold the lamp" while the lamp is hidden behind the doors.
       const bl = await this.store.get("blessings-for-2027");
       if (bl?.reveal === "Press and hold the lamp") await this.store.put({ ...bl, reveal: "Press and hold the doors", updatedAt: new Date().toISOString() });
+      // 31 Dec: these three gained a photo slot. Switched on once; after that admin decides.
+      for (const id of ["midnight-train", "last-light", "letter-from-home"]) {
+        const p = await this.store.get(id);
+        if (p && !p.photoSince) await this.store.put({ ...p, photo: true, photoSince: "2026-12-31", updatedAt: new Date().toISOString() });
+      }
       await this.sync();
     })().catch((e) => { this.ready = null; throw e; });
     return this.ready;
@@ -158,6 +165,7 @@ export class Catalog {
   async price(id: string, tier: Tier) {
     const p = await this.get(id);
     if (tier === "name" && freeNames()) return 0;
+    if (tier === "photo" && photoOffer()) return PHOTO_OFFER.amount;
     return p?.prices?.[tier] ?? TIERS[tier].amount;
   }
 
@@ -185,5 +193,5 @@ const bySort = (a: Product, b: Product) => a.sort - b.sort || a.name.localeCompa
 export const publicProduct = (p: Product) => ({
   id: p.id, name: p.name, occasion: p.occasion, occasionName: OCCASION_NAMES[p.occasion] ?? p.occasion.replace(/(^|-)(\w)/g, (_, s, c) => (s ? " " : "") + c.toUpperCase()),
   reveal: p.reveal, message: p.message, photo: p.photo,
-  prices: { name: freeNames() ? 0 : p.prices.name ?? TIERS.name.amount, photo: p.photo ? (p.prices.photo ?? TIERS.photo.amount) : null },
+  prices: { name: freeNames() ? 0 : p.prices.name ?? TIERS.name.amount, photo: p.photo ? (photoOffer() ? PHOTO_OFFER.amount : p.prices.photo ?? TIERS.photo.amount) : null },
 });

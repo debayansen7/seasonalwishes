@@ -310,7 +310,10 @@ for(const[i,[x,y]]of GEO.tea.entries())for(let k=0;k<4;k++){const e=document.cre
  if(document.fonts){const s=Object.values(T).map(t=>JSON.stringify(t)).join('')+S.to;const L=S.lang==='bn'?['600 20px "Hind Siliguri"','700 20px "Noto Serif Bengali"']:S.lang==='hi'?['600 20px Hind','400 20px "Rozha One"']:[];Promise.all(['600 20px "Barlow Semi Condensed"','700 20px "Barlow Semi Condensed"','400 20px "Rozha One"',...L].map(f=>document.fonts.load(f,s).catch(()=>{}))).then(go)}
  let rt;new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(fit,120)}).observe(card)})();
 </script>
-<script>(function(){function set(d){S.to=(d.to||'').slice(0,22);S.from=(d.from||'').slice(0,22);if(d.msg)S.msg=d.msg.slice(0,110);try{if(W)S0();else words()}catch(e){}}
+<script>(function(){function set(d){S.to=(d.to||'').slice(0,22);S.from=(d.from||'').slice(0,22);if(d.msg)S.msg=d.msg.slice(0,110);try{if(W)S0();else words()}catch(e){}pic(d.photo||'',d.reveal)}
+var had='';function pic(u,show){if(u!==had){had=u;if(!u){S.photo=null;$('pol').style.display='none';if(W)frames()}else{var i=new Image;i.onload=function(){if(had===u){setPhoto(i);jump()}};i.src=u}}else if(u)jump();
+// in the maker's preview, go straight to the window so they see where the photo sits
+function jump(){if(show&&u&&phase==='wait'&&W){card.classList.add('punched','away','warm','boarded');z=1;zoom(1);depart(performance.now())}}}
 var id=new URLSearchParams(location.search).get('p');if(id){fetch('/api/p/'+encodeURIComponent(id)).then(function(r){return r.ok?r.json():null}).then(function(d){if(d)set(d)}).catch(function(){})}
 addEventListener('message',function(e){if(e.origin!==location.origin)return;var d=e.data;if(!d||d.sw!=='preview')return;set(d)});
 if(window.parent!==window)try{window.parent.postMessage({sw:'ready'},location.origin)}catch(e){}})();</script>

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api, type PollResults } from "@/lib/api";
-import { CARDS, playUrl, thumbUrl } from "@/lib/catalog";
+import { listedCards, playUrl, thumbUrl } from "@/lib/catalog";
 import { deviceId, track } from "@/lib/track";
 import { useToast } from "./Toast";
 
@@ -22,7 +22,8 @@ export default function CardPoll() {
     api.pollResults().then(setResults).catch(() => {});
   }, []);
 
-  const rated = Object.keys(mine.stars).length;
+  const cards = listedCards();
+  const rated = cards.filter((c) => mine.stars[c.id]).length;
   const showResults = rated > 0 || !!mine.fav;
 
   async function rate(cardId: string, stars: number) {
@@ -51,11 +52,11 @@ export default function CardPoll() {
   return (
     <>
       <p className="mt-4 font-bold text-p" aria-live="polite">
-        {rated === CARDS.length ? "Thank you! You rated all 10." : `You've rated ${rated} of ${CARDS.length}.`}
+        {rated === cards.length ? `Thank you! You rated all ${cards.length}.` : `You've rated ${rated} of ${cards.length}.`}
         {results && showResults ? ` ${results.voters} ${results.voters === 1 ? "person has" : "people have"} voted so far.` : ""}
       </p>
       <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {CARDS.map((c) => {
+        {cards.map((c) => {
           const r = results?.cards.find((x) => x.id === c.id);
           const my = mine.stars[c.id] ?? 0;
           const isFav = mine.fav === c.id;

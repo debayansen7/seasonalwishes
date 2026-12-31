@@ -7,10 +7,10 @@ export interface HomeLayout {
 
 export const SECTION_LABELS: Record<SectionId, string> = {
   hero: "Hero with countdown",
+  photo: "Photo cards",
   cards: "Cards to send",
   steps: "How it works (3 taps)",
   pricing: "Free or personal (prices)",
-  photo: "Photo card",
   everyone: "Easy for Nani, cool for Gen Z",
   faq: "Questions",
   next: "Coming next festivals",

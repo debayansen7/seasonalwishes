@@ -58,6 +58,7 @@ export function products(catalog: Catalog) {
     if (b.photo && b.pricePhoto) prices.photo = b.pricePhoto;
     const p: Product = {
       id, name: b.name, occasion: b.occasion, reveal: b.reveal, message: b.message, photo: b.photo, prices, status: b.status, sort: b.sort,
+      ...(old?.photoSince ? { photoSince: old.photoSince } : {}),
       createdAt: old?.createdAt ?? now, updatedAt: now,
     };
     await catalog.save(p);

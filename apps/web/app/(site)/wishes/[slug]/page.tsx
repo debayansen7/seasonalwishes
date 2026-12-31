@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import WishList from "@/components/WishList";
-import { CARDS, thumbUrl } from "@/lib/catalog";
+import { CARDS, RESTING, thumbUrl } from "@/lib/catalog";
 import { loadCatalog } from "@/lib/catalog.server";
 import { WISH_PAGES, getWishPage } from "@/lib/wishes";
 
@@ -18,7 +18,7 @@ export default async function Page({ params }: { params: P }) {
   if (!p) notFound();
   await loadCatalog();
   const cards = CARDS.filter((c) => c.occasion === p.occasion);
-  const other = WISH_PAGES.find((x) => x.slug !== p.slug);
+  const other = WISH_PAGES.find((x) => x.slug !== p.slug && !RESTING.includes(x.occasion));
   return (
     <div className="wrap max-w-3xl py-12">
       <h1 className="mb-4 text-4xl">{p.h1}</h1>

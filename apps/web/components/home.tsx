@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { SETTINGS } from "@/lib/settings";
-import { CARDS, getCard, thumbUrl } from "@/lib/catalog";
+import { getCard, listedCards, thumbUrl } from "@/lib/catalog";
 
 import { FAQ } from "@/app/(site)/faq/data";
 import { SEASONS, SEASON_ORDER, type SeasonId } from "@/lib/seasons";
@@ -125,12 +125,12 @@ export default function Home({ layout }: { layout?: HomeLayout }) {
       <section className="scallop my-8 bg-p py-[70px] text-white md:py-[100px]">
         <div className="wrap">
           <div className="mx-auto mb-9 max-w-[780px] text-center md:mb-14">
-            <div className="kicker text-a">Christmas &amp; New Year</div>
+            <div className="kicker text-a">New Year 2027</div>
             <h2 className="mt-2.5 text-[42px] md:text-[64px]">Is season ke <span className="text-a">cards.</span></h2>
             <p className="mt-4 text-[17px] opacity-85 md:text-xl">Shake it, wipe it, pull the cord, pop the balloons. Every card opens its own way.</p>
           </div>
           <div className="-mx-1 flex gap-4 overflow-x-auto px-1 pb-8 pt-2 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible">
-            {CARDS.slice(0, 3).map((x) => x.id).map((id, i) => {
+            {listedCards().slice(0, 3).map((x) => x.id).map((id, i) => {
               const c = getCard(id)!;
               return (
                 <Link key={id} href={`/cards/${id}`} className={`block min-w-[72%] rounded-[30px] bg-white p-3.5 pb-5 text-d shadow-[0_14px_0_rgba(0,0,0,.12)] transition-transform hover:-translate-y-2 md:min-w-0 ${["md:-rotate-[1.5deg]", "md:translate-y-6 md:rotate-1", "md:rotate-[1.5deg]"][i]}`}>

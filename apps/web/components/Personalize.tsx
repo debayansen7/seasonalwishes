@@ -3,11 +3,11 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError } from "@/lib/api";
-import { CARDS, getCard, playUrl, thumbUrl } from "@/lib/catalog";
+import { getCard, listedCards, playUrl, thumbUrl } from "@/lib/catalog";
 import { CheckoutClosed, openCheckout } from "@/lib/payments";
 import { shrinkPhoto } from "@/lib/photo";
 import { prefs } from "@/lib/prefs";
-import { freeNames, type Tier } from "@/lib/settings";
+import { freeNames, photoRupees, type Tier } from "@/lib/settings";
 import { track } from "@/lib/track";
 import CardFrame from "./CardFrame";
 import { usePricing } from "./Currency";
@@ -78,7 +78,7 @@ export default function Personalize({ initialId }: { initialId: string }) {
     const okEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em);
     if (!(free && !em) && !okEmail) return setError(free ? "That email doesn't look right. Fix it, or leave it empty." : "Enter your email so we can send your receipt and card link.");
     if (em) prefs.setEmail(em);
-    track(free ? "free_name_card" : "begin_checkout", { card_id: cardId, tier: effTier, value: free ? 0 : effTier === "photo" ? 199 : 99, currency: "INR" });
+    track(free ? "free_name_card" : "begin_checkout", { card_id: cardId, tier: effTier, value: free ? 0 : effTier === "photo" ? photoRupees() : 99, currency: "INR" });
     setBusy(free ? "Making your card…" : "Starting secure checkout…");
     try {
       const { order, checkout } = await api.createOrder({
@@ -127,7 +127,7 @@ export default function Personalize({ initialId }: { initialId: string }) {
           <fieldset className="min-w-0">
             <legend className="mb-2 text-sm font-bold">Card</legend>
             <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-2">
-              {CARDS.map((c) => (
+              {[...(listedCards().some((c) => c.id === cardId) ? [] : [card]), ...listedCards()].map((c) => (
                 <button type="button" key={c.id} onClick={() => { setCardId(c.id); setFrameKey(0); }} aria-pressed={c.id === cardId} aria-label={c.name} title={c.name}
                   className={`w-14 shrink-0 overflow-hidden rounded-lg ring-3 ${c.id === cardId ? "ring-p" : "ring-transparent"}`}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -148,7 +148,7 @@ export default function Personalize({ initialId }: { initialId: string }) {
                     <input type="radio" name="tier" className="size-5 accent-p" checked={effTier === t} disabled={off} onChange={() => setTier(t)} />
                     <span>
                       <b>{t === "name" ? "Name and message" : "Name, message and photo"}</b>
-                      {off && <span className="block text-xs">This card has no photo spot. Photo cards: {CARDS.filter((c) => c.photo).map((c) => c.name).join(", ")}.</span>}
+                      {off && <span className="block text-xs">This card has no photo spot. Photo cards: {listedCards().filter((c) => c.photo).map((c) => c.name).join(", ")}.</span>}
                     </span>
                   </span>
                   <b className="font-display text-xl">{labels[t]}</b>

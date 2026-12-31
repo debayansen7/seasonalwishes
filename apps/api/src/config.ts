@@ -11,6 +11,10 @@ export type Tier = "name" | "photo";
 export const FREE_NAMES_UNTIL = Date.parse("2027-01-10T23:59:59+05:30");
 export const freeNames = () => Date.now() < FREE_NAMES_UNTIL;
 
+/** New Year offer price for photo cards, in paise. It goes back to TIERS.photo by itself after `until`. Match PHOTO_OFFER in apps/web/lib/settings.ts. */
+export const PHOTO_OFFER = { amount: 9500, until: FREE_NAMES_UNTIL };
+export const photoOffer = () => Date.now() < PHOTO_OFFER.until;
+
 export const TIERS: Record<Tier, { amount: number; label: string; title: string }> = {
   name: { amount: 9900, label: "₹99", title: "Name and message" },
   photo: { amount: 19900, label: "₹199", title: "Name, message and photo" },

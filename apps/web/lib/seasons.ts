@@ -27,9 +27,9 @@ export const SEASONS: Record<SeasonId, Season> = {
     id: "winter", name: "Winter", hi: "Sardi", months: "Dec – Feb",
     colors: { p: "#3d4ff0", s: "#ff3d7f", a: "#ffc93c", t: "#10b39c", d: "#141a4d", bg: "#f4f5ff", bg2: "#e7e9ff" },
     fx: "snow", fxColor: "#ffffff", fxCount: 200,
-    eyebrow: "Christmas bhi, Naya Saal bhi", h1: ["Warm wishes for", "cold days."],
-    festivals: ["Christmas", "New Year", "Lohri", "Makar Sankranti", "Pongal", "Republic Day", "Valentine's Day"],
-    tiles: [["Merry Christmas", "Christmas"], ["Happy 2027", "New Year"], ["Lohri di Lakh Lakh Vadhaiyan", "Lohri"]],
+    eyebrow: "Naya Saal, naye tyohaar", h1: ["Warm wishes for", "cold days."],
+    festivals: ["New Year", "Lohri", "Makar Sankranti", "Pongal", "Republic Day", "Valentine's Day"],
+    tiles: [["Happy 2027", "New Year"], ["Lohri di Lakh Lakh Vadhaiyan", "Lohri"]],
   },
   newyear: {
     id: "newyear", name: "New Year", hi: "Naya Saal", months: "26 Dec – 10 Jan",

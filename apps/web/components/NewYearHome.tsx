@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { SETTINGS, freeNames } from "@/lib/settings";
+import { SETTINGS, freeNames, photoOffer, photoRupees } from "@/lib/settings";
 import { CARDS, thumbUrl } from "@/lib/catalog";
 import { Price } from "./Currency";
 import Fireworks from "./Fireworks";
@@ -214,7 +214,7 @@ function Pricing() {
   return (
     <section className="pb-[60px] md:pb-[90px]">
       <div className="wrap">
-        <Head k="Prices" title="Free, or" hl="make it personal." p={freeNames() ? "New Year offer: their name on any card is free until 10 January. Only photo cards cost ₹199." : "Sending is always free. Pay only if you want their name or your photo on it."} />
+        <Head k="Prices" title="Free, or" hl="make it personal." p={freeNames() ? `New Year offer: their name on any card is free until 10 January. Only photo cards cost ₹${photoRupees()}.` : "Sending is always free. Pay only if you want their name or your photo on it."} />
         <div className="mx-auto grid max-w-[1040px] gap-4 md:grid-cols-3 md:gap-5">
           {plans.map((pl, i) => (
             <div key={pl.name} className={`flex flex-col rounded-[26px] border p-6 text-white ${i === 0 ? "border-[#f5c451]/60 bg-white/[.09]" : "border-white/10 bg-white/[.06]"}`}>
@@ -232,25 +232,30 @@ function Pricing() {
   );
 }
 
-/** The ₹199 photo card, shown with a real New Year photo card. */
-function PhotoCard() {
-  const card = CARDS.find((c) => c.occasion === "newyear" && c.photo);
-  if (!card || !SETTINGS.paidOpen) return null;
+/** Photo cards whose picture here shows a sample photo in place (public/play/photo). Others use their normal thumbnail. */
+const WITH_PHOTO = ["midnight-train", "last-light", "letter-from-home", "family-to-yours", "together-2027", "utsav-new-year"];
+
+/** The New Year cards that take a photo, each with its price. */
+function PhotoCards() {
+  const cards = CARDS.filter((c) => c.occasion === "newyear" && c.photo);
+  if (!cards.length || !SETTINGS.paidOpen) return null;
   return (
-    <section className="pb-[60px] md:pb-[90px]">
+    <section className="py-[60px] md:py-[90px]">
       <div className="wrap">
-        <div className="grid items-center gap-8 rounded-[30px] border border-[#f5c451]/30 bg-[linear-gradient(120deg,rgba(245,196,81,.14),rgba(255,255,255,.04))] px-6 py-9 text-white md:grid-cols-[1.2fr_1fr] md:rounded-[40px] md:px-12 md:py-12">
-          <div>
-            <div className="kicker text-[#f5c451]">Photo card</div>
-            <h2 className="mt-2 text-[40px] leading-[1.02] md:text-[58px]">Put your family <span className={GOLD}>in the card.</span></h2>
-            <p className="mt-4 text-lg text-[#d9dbe3] md:text-xl">Add one photo. It shows only on the private link you send, nowhere else. <Price tier="photo" /> for one card.</p>
-            <Link href={`/make/${card.id}?photo=1`} className="btn-gold mt-6 min-h-14 px-7 text-lg">Try with your photo</Link>
-          </div>
-          <Link href={`/cards/${card.id}`} className="mx-auto block w-[220px] rotate-2 md:w-[250px]" aria-label={`See ${card.name}`}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={thumbUrl(card.id)} alt={`${card.name} photo card`} loading="lazy" className="aspect-[9/16] w-full rounded-[22px] border-[5px] border-white/90 object-cover object-top shadow-[0_24px_50px_rgba(0,0,0,.45)]" />
-          </Link>
-        </div>
+        <Head k="Photo cards" title="Put your photo" hl="in the card." p={photoOffer() ? `New Year offer: ₹${photoRupees()} for one card until 10 January, normally ₹199. Their name and your message are included.` : "Their name, your message and your photo, on a private link."} />
+        <ul className="mx-auto grid max-w-[980px] grid-cols-2 gap-3.5 md:grid-cols-3 md:gap-5">
+          {cards.map((c) => (
+            <li key={c.id} className="flex flex-col rounded-[24px] border border-white/10 bg-white/[.07] p-2.5 text-white md:p-3.5">
+              <Link href={`/make/${c.id}?photo=1`} className="flex flex-1 flex-col" aria-label={`Add your photo to ${c.name}`}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={WITH_PHOTO.includes(c.id) ? `/play/photo/${c.id}.jpg` : thumbUrl(c.id)} alt={`${c.name} card with a photo`} loading="lazy" className="aspect-[3/4] w-full rounded-[16px] object-cover object-center" />
+                <h3 className="mt-3 flex-1 px-1 text-[19px] leading-tight md:text-[24px]">{c.name}</h3>
+                <span className="btn-gold mt-3 min-h-12 w-full px-2 text-base md:text-lg">Add photo · <Price tier="photo" paise={c.prices?.photo} /></span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-5 text-center text-base text-[#d9dbe3]">Your photo shows only on the private link you send.</p>
       </div>
     </section>
   );
@@ -280,7 +285,7 @@ const SECTIONS: Record<SectionId, (l: HomeLayout) => React.ReactNode> = {
   cards: () => <NewYearCards />,
   steps: () => <ThreeTaps />,
   pricing: () => <Pricing />,
-  photo: () => <PhotoCard />,
+  photo: () => <PhotoCards />,
   everyone: () => <ForEveryone />,
   faq: () => <Questions />,
   next: () => <ComingNext />,

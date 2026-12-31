@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import CardTile from "@/components/CardTile";
 import NotifyButton from "@/components/NotifyButton";
-import { CARDS, OCCASIONS } from "@/lib/catalog";
+import { CARDS, OCCASIONS, RESTING, listedCards } from "@/lib/catalog";
 import { loadCatalog } from "@/lib/catalog.server";
 
 export const metadata: Metadata = { title: "Free cards", description: "Free interactive New Year 2027 cards. Each one opens its own way. Send free on WhatsApp." };
@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Free cards", description: "Free inte
 export default async function Cards({ searchParams }: { searchParams: Promise<{ occasion?: string }> }) {
   const { occasion } = await searchParams;
   await loadCatalog();
-  const list = CARDS.filter((c) => !occasion || c.occasion === occasion);
+  const list = occasion ? CARDS.filter((c) => c.occasion === occasion) : listedCards();
   return (
     <section className="wrap py-10">
       <h1 className="text-5xl sm:text-6xl">Free cards</h1>
@@ -18,7 +18,7 @@ export default async function Cards({ searchParams }: { searchParams: Promise<{ 
       <div className="sticky top-16 z-30 -mx-4 mt-6 bg-bg/95 px-4 py-3 backdrop-blur sm:mx-0 sm:px-0">
         <div className="flex gap-2 overflow-x-auto pb-1">
           <Link href="/cards" className={`chip shrink-0 ${!occasion ? "chip-on" : ""}`}>All</Link>
-          {OCCASIONS.map((o) => (
+          {OCCASIONS.filter((o) => !RESTING.includes(o.id)).map((o) => (
             <Link key={o.id} href={`/cards?occasion=${o.id}`} className={`chip shrink-0 ${occasion === o.id ? "chip-on" : ""}`}>{o.name}</Link>
           ))}
         </div>

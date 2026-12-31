@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { SETTINGS } from "@/lib/settings";
 import { useState } from "react";
-import { CARDS, getCard, occasionName, playUrl } from "@/lib/catalog";
+import { RESTING, getCard, listedCards, occasionName, playUrl } from "@/lib/catalog";
 import CardFrame from "./CardFrame";
 import CardTile from "./CardTile";
 import { Price } from "./Currency";
@@ -14,7 +14,7 @@ export default function CardDetail({ id }: { id: string }) {
   const card = getCard(id)!;
   const [open, setOpen] = useState(false);
   const [key, setKey] = useState(0);
-  const more = CARDS.filter((c) => c.id !== id && c.occasion === card.occasion).slice(0, 4);
+  const more = listedCards().filter((c) => c.id !== id && (c.occasion === card.occasion || RESTING.includes(card.occasion))).slice(0, 4);
   return (
     <section className="wrap py-4 md:py-8">
       <Link href="/cards" className="btn-ghost min-h-11 px-5 text-base">← See all cards</Link>
@@ -54,7 +54,7 @@ export default function CardDetail({ id }: { id: string }) {
       </div>
       {more.length > 0 && (
         <>
-          <h2 className="mb-4 mt-16 text-2xl">More {occasionName(card.occasion)} cards</h2>
+          <h2 className="mb-4 mt-16 text-2xl">More {occasionName(more[0].occasion)} cards</h2>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">{more.map((c) => <CardTile key={c.id} id={c.id} />)}</div>
         </>
       )}
