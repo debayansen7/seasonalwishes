@@ -83,7 +83,7 @@ html[data-season=newyear] body:not(:has(.sw-admin)) {
   background: linear-gradient(180deg, #000 0, #07070b 700px, #15151c 70%, #24242d 100%) #0a0a0f;
   color: #eceef4;
 }
-html[data-season=newyear] body:not(:has(.sw-admin)) :is(.bg-white, .panel, .chip, .field, .btn-ghost) { background-color: #17171f; }
+html[data-season=newyear] body:not(:has(.sw-admin)) :is(.bg-white, .bg-surface, .panel, .chip, .field, .btn-ghost) { background-color: #17171f; }
 html[data-season=newyear] body:not(:has(.sw-admin)) :is(.bg-white\/95, .bg-white\/80) { background-color: rgba(23,23,31,.95); }
 html[data-season=newyear] body:not(:has(.sw-admin)) .chip:hover { background-color: #23232d; }
 html[data-season=newyear] body:not(:has(.sw-admin)) .chip-on { background-color: var(--p); }
